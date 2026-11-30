@@ -156,6 +156,7 @@ export const card = {
   schedule_type_system_cleanup: 'System cleanup',
   schedule_type_env_update_check: 'Environment update check',
   schedule_type_image_prune: 'Image prune',
+  schedule_type_build_cache_prune: 'Build cache prune',
   schedule_type_deploy_log_reconcile: 'Deploy log reconcile',
   schedule_type_env_report: 'State report',
   schedule_type_container_start: 'Container start',

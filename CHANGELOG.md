@@ -22,6 +22,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Fixed
 
+- Dockhand 1.0.60's build cache prune schedules show their type by name in the Schedules card and can be picked in its type filter.
 - Lists sort in the language you chose in Home Assistant rather than your browser's, ignoring capitals: the stack filter no longer puts "Zeta" before "alpha".
 - A row's pills could stay while its name was cut by a fraction of a pixel ("w…" for "web"); they now make room.
 - Names you can click no longer lose part of a letter to the rounded corner of their highlight (the tail of a "p" at the start of a name, as in the Vulnerability card's rows).
