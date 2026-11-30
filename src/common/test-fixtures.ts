@@ -1,5 +1,5 @@
 import type { DeviceRegistryEntry, EntityRegistryEntry, HomeAssistant } from './ha-types';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 
 export function makeDevice(overrides: Partial<DeviceRegistryEntry> & { id: string }): DeviceRegistryEntry {
   return {
@@ -38,21 +38,21 @@ export function makeEntity(overrides: EntityOverrides): EntityRegistryEntry {
   };
 }
 
-export function makeState(overrides: Partial<HassEntity> & { entity_id: string; state: string }): HassEntity {
+export function makeState(overrides: Partial<HassEntityState> & { entity_id: string; state: string }): HassEntityState {
   return {
     attributes: {},
     context: { id: '1', parent_id: null, user_id: null },
     last_changed: '2026-01-01T00:00:00Z',
     last_updated: '2026-01-01T00:00:00Z',
     ...overrides
-  } as HassEntity;
+  } as HassEntityState;
 }
 
 /** Minimal HomeAssistant mock — only the fields this repo's code touches. */
 export function makeHass(opts: {
   devices?: DeviceRegistryEntry[];
   entities?: EntityRegistryEntry[];
-  states?: HassEntity[];
+  states?: HassEntityState[];
   /** Real HA behavior this repo never reimplements (see common/card-
    * name.ts) — tests exercising resolveCardName supply their own mock
    * here rather than this fixture guessing at real HA formatting
@@ -66,7 +66,7 @@ export function makeHass(opts: {
   const entities: Record<string, EntityRegistryEntry> = {};
   for (const e of opts.entities ?? []) entities[e.entity_id] = e;
 
-  const states: Record<string, HassEntity> = {};
+  const states: Record<string, HassEntityState> = {};
   for (const s of opts.states ?? []) states[s.entity_id] = s;
 
   return { devices, entities, states, formatEntityName: opts.formatEntityName } as unknown as HomeAssistant;

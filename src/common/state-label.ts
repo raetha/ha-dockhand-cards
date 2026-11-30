@@ -1,4 +1,4 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 
 import type { HomeAssistant } from './ha-types';
 import { tMaybe } from './i18n-card';
@@ -23,7 +23,7 @@ function humanize(raw: string): string {
  * repo's own translation, then the raw value tidied up (an unrecognised
  * value Dockhand adds later still reads sensibly rather than disappearing).
  */
-export function stateLabel(hass: HomeAssistant | undefined, kind: StateKind, raw: string, stateObj?: HassEntity): string {
+export function stateLabel(hass: HomeAssistant | undefined, kind: StateKind, raw: string, stateObj?: HassEntityState): string {
   if (stateObj && hass?.formatEntityState && stateObj.state === raw) {
     const formatted = hass.formatEntityState(stateObj);
     if (formatted && formatted !== raw) return formatted;

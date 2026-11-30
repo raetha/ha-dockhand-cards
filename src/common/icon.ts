@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { HomeAssistant } from './ha-types';
 import { SETTINGS_LINK_UNAVAILABLE_ICON } from './format';
 import { t, type CardTranslationKey } from './i18n-card';
@@ -47,7 +47,7 @@ type RenderIconBaseOpts = {
   baseClass: string;
   icon?: string;
   hass?: HomeAssistant;
-  stateObj?: HassEntity;
+  stateObj?: HassEntityState;
   colorClass?: 'ok' | 'warn' | 'error' | 'info' | 'accent' | 'neutral';
   /** A raw CSS color for a case that doesn't map to one of the four
    * shared modifiers (Environment's own feature icons, each with their

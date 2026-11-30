@@ -1,5 +1,5 @@
 import { html, type TemplateResult } from 'lit';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import { t } from './i18n-card';
 import { isVersionTagOnly, newerVersionTag, versionTagTooltip, type NewerVersionTag } from './version-tag';
 
@@ -28,7 +28,7 @@ export interface UpdateStatus {
 
 /** Undefined when there's nothing to show. `pinned` and `held` need
  * ha-dockhand 1.11.0 or later (and Dockhand 1.0.54 / 1.0.52 or later). */
-export function updateStatus(update: HassEntity | undefined): UpdateStatus | undefined {
+export function updateStatus(update: HassEntityState | undefined): UpdateStatus | undefined {
   if (update?.state !== 'on') return undefined;
   const attrs = update.attributes;
   const newerVersion = newerVersionTag(update);

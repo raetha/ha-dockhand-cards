@@ -1,4 +1,4 @@
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import { t, tMaybe } from './i18n-card';
 
 /** A newer version tag ha-dockhand reports on a container update entity:
@@ -14,7 +14,7 @@ export interface NewerVersionTag {
 
 /** Undefined with ha-dockhand releases before 1.11.0, or when there's no
  * newer tag. */
-export function newerVersionTag(update: HassEntity | undefined): NewerVersionTag | undefined {
+export function newerVersionTag(update: HassEntityState | undefined): NewerVersionTag | undefined {
   const attrs = update?.attributes;
   const tag = attrs?.newer_version;
   if (typeof tag !== 'string' || !tag) return undefined;

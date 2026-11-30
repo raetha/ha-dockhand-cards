@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import { updateKindIcon, updateStatus } from './update-kind';
 
-function entity(state: string, attributes: Record<string, unknown>): HassEntity {
-  return { entity_id: 'update.x', state, attributes, context: { id: '', parent_id: null, user_id: null }, last_changed: '', last_updated: '' } as HassEntity;
+function entity(state: string, attributes: Record<string, unknown>): HassEntityState {
+  return { entity_id: 'update.x', state, attributes, context: { id: '', parent_id: null, user_id: null }, last_changed: '', last_updated: '' } as HassEntityState;
 }
 const hass = { language: 'en' } as Parameters<typeof updateKindIcon>[0];
 

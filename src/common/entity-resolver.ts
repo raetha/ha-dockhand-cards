@@ -14,12 +14,12 @@ import { getContainerName, getStackName } from './device-utils';
 import { disabledEntitiesForDevice } from './disabled-entities';
 import { entitiesOnDevice } from './registry-index';
 import type { HomeAssistant, EntityRegistryEntry, DeviceRegistryEntry } from './ha-types';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 
 export interface ResolvedEntity<K extends string = string> {
   key: K;
   entityId: string;
-  state: HassEntity;
+  state: HassEntityState;
 }
 
 export interface UnavailableEntity<K extends string = string> {
@@ -138,7 +138,7 @@ export function findPrimaryEntityByDomain(
   hass: HomeAssistant,
   deviceId: string,
   domain: string
-): { entityId: string; state: HassEntity } | null {
+): { entityId: string; state: HassEntityState } | null {
   const entry = entitiesOnDevice(hass, deviceId).find(
     (e) => e.platform === DOCKHAND_DOMAIN && e.entity_id.startsWith(`${domain}.`) && !e.translation_key
   );
