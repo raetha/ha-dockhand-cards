@@ -157,6 +157,7 @@ const card: Record<CardTranslationKey, string> = {
   schedule_type_system_cleanup: 'Czyszczenie systemu',
   schedule_type_env_update_check: 'Sprawdzanie aktualizacji środowiska',
   schedule_type_image_prune: 'Czyszczenie obrazów',
+  schedule_type_build_cache_prune: 'Czyszczenie cache budowania',
   schedule_type_deploy_log_reconcile: 'Uzgadnianie dziennika wdrożeń',
   schedule_type_env_report: 'Raport stanu',
   schedule_type_container_start: 'Start kontenera',

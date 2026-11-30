@@ -114,6 +114,7 @@ export const SCHEDULE_TYPES = [
   'stack_deploy',
   'env_update_check',
   'image_prune',
+  'build_cache_prune',
   'system_cleanup',
   'backup',
   'repo_prune',
