@@ -15,6 +15,16 @@ Quality, security and housekeeping reviews of the cards, their tooling and CI. R
 9. **Leftovers:** finished experiments, backward compatibility nobody needs (see `docs/backlog.md`'s 2.0.0 items), unused code, stale comments and docs (`CLAUDE.md`, `docs/development.md`, the README).
 10. **Record it:** a dated section below, and changelog lines for anything users notice.
 
+## 2026-12-01: final review for 2.2.0
+
+- Open pull requests: none (this cycle's Dependabot updates went in through #126 and #127). Every action pin matches its tag and is the latest release. Taken now: Rollup 4.69.2, globals 17.15.0, and cross-spawn and terser past their advisories (`npm audit fix`); the built cards are byte-for-byte unchanged. TypeScript 7 still held (typescript-eslint still wants TypeScript below 6.1).
+- `npm audit --omit=dev`: nothing. The full audit now flags only html-minifier-next (GHSA-9wmg-23wv-h297, a slow regular expression), pulled in at 2.x by `@lit-labs/rollup-plugin-minify-html-literals`; the fix is in 9.1.2, and forcing it changes the built cards, so it's held and written up in `docs/development.md`. CodeQL (JavaScript/TypeScript, Python, Actions) passed on the latest `dev` push; code scanning and Dependabot alerts can't be read from a session (ask the owner).
+- `npm run verify`: passes. `a11y.py`: no violations in either theme, corner clipping and crowded names included. Icons refreshed from ha-dockhand's `icons.json` (`extract-icons.mjs`). Screenshots regenerated in both themes: only the light Containers card with vulnerabilities was out of date (from before the column moved after health), now replaced.
+- `bench.py`: every card updates in 0.5–6 ms on an unrelated state change; the card bundle is 181 KB (46 KB gzipped). The Overview card's slowest update in a run is 60–85 ms against a typical 6 ms, and the released 2.1.0 does the same (about 50 ms), so it predates this release; worth finding what that one update does.
+- Upstream: Dockhand 1.0.60 reviewed with ha-dockhand (its new build cache prune schedule type is named here, #128).
+- Changelog re-read as release notes; the "no longer shows each Dockhand's address" line is right: 2.1.0 showed it with several Dockhands.
+- repo-workflow: settings read through the API match (main ruleset active, squash only, `CI passed` and code scanning required; `dev` protected, force pushes allowed); workflows, Dependabot, FUNDING and licence as the skill describes. Three README links to `docs/` were relative, which break where HACS shows the README; now full `main` URLs (ha-dockhand's README had two, fixed the same way).
+
 ## 2026-11-18: final review for 2.0.0
 
 - Open pull requests: only the release pull request. Every action pin matches its tag and is the latest release. Held until after the release, being one or two days old: custom-card-helpers 2.2.1 (it ships in the bundle), typescript-eslint 8.73.0 and rollup 4.68.5. TypeScript 7 still held.
