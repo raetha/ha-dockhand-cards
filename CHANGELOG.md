@@ -10,6 +10,8 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
 ### Added
 
 - The Vulnerability card lists the most affected containers under its totals, most severe first, with each one's four counts and, with several environments, its environment's pill (`top_containers`, 5 by default). Needs ha-dockhand 2.2.0 with Dockhand 1.0.59 or later and the containers' vulnerability sensors turned on.
@@ -756,7 +758,8 @@ so a user's own icon customization is reflected automatically.
   from `hass.language`. Custom mode's section-checkbox labels specifically are English-only for
   now — see `docs/BACKLOG.md`.
 
-[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...HEAD
+[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...HEAD
+[2.2.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/raetha/ha-dockhand-cards/compare/v1.5.1...2.0.0
 [1.5.1]: https://github.com/raetha/ha-dockhand-cards/compare/v1.5.0...v1.5.1
