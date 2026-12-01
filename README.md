@@ -179,7 +179,7 @@ Everything clickable works from the keyboard (Tab to move, Enter or Space to act
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues and send changes, and [development.md](docs/development.md) for setup, testing against a real Home Assistant instance, and how releases and test builds work. How the cards work and why is in [architecture.md](docs/architecture.md); ideas already considered are in [backlog.md](docs/backlog.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues and send changes, and [development.md](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/development.md) for setup, testing against a real Home Assistant instance, and how releases and test builds work. How the cards work and why is in [architecture.md](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/architecture.md); ideas already considered are in [backlog.md](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/backlog.md).
 
 ---
 
