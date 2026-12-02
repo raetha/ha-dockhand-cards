@@ -54,6 +54,10 @@ async ({ tag, config, updates }) => {
   const started = performance.now();
   const el = window.__mount(tag, { __id: 'bench', ...config }, 420);
   await el.updateComplete;
+  // Cards that embed others (the Overview card) render them in their own
+  // update cycles, after this one: wait for those too, so their first render
+  // counts here rather than in the first timed update.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   const first = performance.now() - started;
   let current = hass;
   const times = [];
