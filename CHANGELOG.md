@@ -19,6 +19,7 @@ and [Unreleased] is the notes of the current test build.
 
 - With several Dockhands, global schedules on the Schedules card and the dashboard's choice of instance name each Dockhand by its name (rename its integration entry, with ha-dockhand 2.2 or later, or its Dockhand device) rather than its address.
 - The Vulnerability card no longer shows each Dockhand's address after its environments' names when there are several Dockhands: the names say which environment, and the README says what to do when two Dockhands use the same one.
+- Italian and Dutch use Dockhand's own words for the same things (Dockhand 1.0.60 added both languages), such as *image*, *network*, *deploy* and *prune*, so the cards match what you see in Dockhand.
 
 ### Fixed
 
