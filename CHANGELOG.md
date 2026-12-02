@@ -29,7 +29,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Internal
 
-- Development dependencies updated: Rollup 4.69.2, ESLint 10.16.0, globals 17.15.0, Vitest 5.1.2, typescript-eslint 8.74.0 and home-assistant-js-websocket 9.9.0 (whose entity type is now `HassEntityState`), and cross-spawn and terser past their advisories; the built cards are byte-for-byte unchanged.
+- Development dependencies updated: Rollup 4.69.2, ESLint 10.16.0, globals 17.15.0, Vitest 5.1.2, typescript-eslint 8.74.0 and home-assistant-js-websocket 9.9.0 (whose entity type is now `HassEntityState`), and cross-spawn and terser past their advisories; the built cards are byte-for-byte unchanged by those. The HTML minifier the build uses is forced past an advisory (html-minifier-next 9.1.2): the cards' templates are minified slightly differently and render the same.
 - The README's links to the development docs work where HACS shows it.
 - The screenshot harness's accessibility check also fails a row whose name is cut short while its pills still show.
 - The screenshot harness shows one Dockhand at `dockhand.local:3000`, like the docs and most setups, rather than one per environment.

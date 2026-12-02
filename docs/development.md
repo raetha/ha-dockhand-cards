@@ -70,7 +70,7 @@ Dependabot proposes updates weekly into `dev` (`.github/dependabot.yml`), for np
 
 - `minimatch` `^11.0.1`: eslint, `@eslint/config-array` and typescript-eslint still ask for minimatch 10, which has a denial-of-service advisory fixed only in 11. Linting gives identical results with 11. Remove once eslint and typescript-eslint depend on minimatch 11 (`npm ls minimatch` shows no "overridden").
 
-Held, not overridden: `html-minifier-next` (GHSA-9wmg-23wv-h297, a slow regular expression on large input). `@lit-labs/rollup-plugin-minify-html-literals` pulls in 2.x, and the fix is only in 9.1.2; forcing 9.x through an override changes the built cards (the minified templates come out differently), which isn't worth it for an advisory that only applies to our own templates at build time. Take it when the plugin moves to a fixed version, checking the built cards still match or reading the difference.
+`html-minifier-next` is forced to 9.1.2 or later (`overrides` in `package.json`) for GHSA-9wmg-23wv-h297, a slow regular expression on large input: `@lit-labs/rollup-plugin-minify-html-literals` (0.2.0, its newest) still asks for 2.x. 9.x minifies the templates slightly differently (it drops the quotes around attribute bindings, `class=${x}`, which Lit accepts); every card renders pixel-for-pixel the same in the screenshot harness in both themes, `a11y.py` passes, and every editor mounts without errors. Remove the override once the plugin asks for a fixed version.
 
 Advisories in build tooling don't fail `npm run verify` (it audits only what ships in the bundles); CI's report-only `npm audit` step shows them as a warning, and Dependabot's security updates open pull requests for the ones with a fix.
 
