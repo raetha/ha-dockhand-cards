@@ -62,7 +62,7 @@ Regenerates `icon-paths.json` from every `mdi:` icon in `src/`, this harness and
 python3 bench.py [--copies N] [--others N] [--updates N]
 ```
 
-With the harness served as for screenshots: copies every container and stack `--copies` times (default 10), adds `--others` unrelated entities (default 5000) as a real Home Assistant has, mounts each card in `CARDS`, and prints its first render and its update on a new `hass` in which one entity elsewhere changed, in milliseconds. Home Assistant sends one of those whenever any state changes, so the update is the number to keep small.
+With the harness served as for screenshots: copies every container and stack `--copies` times (default 10), adds `--others` unrelated entities (default 5000) as a real Home Assistant has, mounts each card in `CARDS`, and prints its first render (including any cards it embeds, as the Overview card does) and its median and slowest update on a new `hass` in which one entity elsewhere changed, in milliseconds. Home Assistant sends one of those whenever any state changes, so the update is the number to keep small.
 
 ## Limitations
 
