@@ -10,6 +10,10 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+### Internal
+
+- The README shows Dockhand's own SVG logo, which stays sharp at any size.
+
 ## [2.2.0] - 2026-12-01
 
 ### Added
