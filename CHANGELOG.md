@@ -12,6 +12,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Internal
 
+- The README links its own files relatively, so the Marketplace shows them from the version you're looking at (a test build included), not only once they reach `main`.
 - The README shows Dockhand's own SVG logo, which stays sharp at any size.
 
 ## [2.2.0] - 2026-12-01

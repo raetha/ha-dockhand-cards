@@ -59,13 +59,13 @@ Rather than placing cards yourself, you can let the [Dockhand dashboard](#dockha
 - **No entity setup.** Pick an environment, stack or container and the card finds its entities.
 - **Missing data is left out.** A disabled sensor or an older integration release hides that value rather than breaking the card; the editor tells you what to enable for more.
 - **Everything opens.** Any value backed by an entity opens that entity's details when clicked.
-- **Your icons and colors.** Entity icons follow your customizations, and colors follow your Home Assistant theme (see [Styling](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/styling.md)).
+- **Your icons and colors.** Entity icons follow your customizations, and colors follow your Home Assistant theme (see [Styling](docs/styling.md)).
 
-Singular names (Stack, Container) show one item; plural ones (Stacks, Containers) list every item across the environments you choose, and [choose environments and filter lists](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/lists.md) the same way. The screenshots use made-up data.
+Singular names (Stack, Container) show one item; plural ones (Stacks, Containers) list every item across the environments you choose, and [choose environments and filter lists](docs/cards/lists.md) the same way. The screenshots use made-up data.
 
 ### Dockhand Environment Card
 
-One environment at a glance, from a compact tile to its full details: container counts, CPU and memory, resources, events, disk usage and history, with header icons to turn its update checks, scanning and collection on and off. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/environment.md)**
+One environment at a glance, from a compact tile to its full details: container counts, CPU and memory, resources, events, disk usage and history, with header icons to turn its update checks, scanning and collection on and off. **[Options and details](docs/cards/environment.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/env-standard-light.png">
@@ -74,7 +74,7 @@ One environment at a glance, from a compact tile to its full details: container 
 
 ### Dockhand Vulnerability Card
 
-Vulnerability findings by severity, for one environment or added up across several. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/vulnerability.md)**
+Vulnerability findings by severity, for one environment or added up across several. **[Options and details](docs/cards/vulnerability.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/vulnerability-light.png">
@@ -83,7 +83,7 @@ Vulnerability findings by severity, for one environment or added up across sever
 
 ### Dockhand Stack Card
 
-One stack: its status, resource use, containers and Git sync, with start, stop, restart and deploy buttons. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/stack.md)**
+One stack: its status, resource use, containers and Git sync, with start, stop, restart and deploy buttons. **[Options and details](docs/cards/stack.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/stack-light.png">
@@ -92,7 +92,7 @@ One stack: its status, resource use, containers and Git sync, with start, stop, 
 
 ### Dockhand Container Card
 
-One container: its state, health and resource use, with start, stop and restart buttons. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/container.md)**
+One container: its state, health and resource use, with start, stop and restart buttons. **[Options and details](docs/cards/container.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/container-light.png">
@@ -101,7 +101,7 @@ One container: its state, health and resource use, with start, stop and restart 
 
 ### Dockhand Stacks Card
 
-Every stack in the environments you choose, a compact row each, grouped, sorted and filtered as you like. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/stacks.md)**
+Every stack in the environments you choose, a compact row each, grouped, sorted and filtered as you like. **[Options and details](docs/cards/stacks.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/stacks-list-light.png">
@@ -110,7 +110,7 @@ Every stack in the environments you choose, a compact row each, grouped, sorted 
 
 ### Dockhand Containers Card
 
-Every container in the environments you choose, a row each with its state, health, updates and CPU/memory, grouped, sorted and filtered as you like. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/containers.md)**
+Every container in the environments you choose, a row each with its state, health, updates and CPU/memory, grouped, sorted and filtered as you like. **[Options and details](docs/cards/containers.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/containers-list-light.png">
@@ -119,7 +119,7 @@ Every container in the environments you choose, a row each with its state, healt
 
 ### Dockhand Updates Card
 
-Every pending container update, with Check for updates and Update all. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/updates.md)**
+Every pending container update, with Check for updates and Update all. **[Options and details](docs/cards/updates.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/updates-light.png">
@@ -128,7 +128,7 @@ Every pending container update, with Check for updates and Update all. **[Option
 
 ### Dockhand Schedules Card
 
-Every Dockhand schedule with its status and next run, and optional Run now and enable/disable buttons. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/schedules.md)**
+Every Dockhand schedule with its status and next run, and optional Run now and enable/disable buttons. **[Options and details](docs/cards/schedules.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/schedules-light.png">
@@ -137,7 +137,7 @@ Every Dockhand schedule with its status and next run, and optional Run now and e
 
 ### Dockhand Overview Card
 
-A whole dashboard in one card: a column per environment, with the cards you choose in each. **[Options and details](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/cards/overview.md)**
+A whole dashboard in one card: a column per environment, with the cards you choose in each. **[Options and details](docs/cards/overview.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/overview-light.png">
@@ -150,7 +150,7 @@ Suggestions for what the cards should show are welcome: open an issue.
 
 A ready-made dashboard instead of building one card by card: in **Settings → Dashboards → Add dashboard**, pick **Dockhand** under Community dashboards. Home Assistant builds it from these cards each time it opens, so it keeps up by itself as environments, stacks and containers come and go in Dockhand.
 
-An overview of your environments, with vulnerabilities, updates and schedules beside them; a page for each environment with all its cards; and pages with a card for each of its stacks and containers. Columns, cards and each card's settings are chosen in the dashboard's own settings. **[Pages, settings and YAML](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/dashboard.md)**
+An overview of your environments, with vulnerabilities, updates and schedules beside them; a page for each environment with all its cards; and pages with a card for each of its stacks and containers. Columns, cards and each card's settings are chosen in the dashboard's own settings. **[Pages, settings and YAML](docs/dashboard.md)**
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/images/dashboard-overview-light.png">
@@ -179,7 +179,7 @@ Everything clickable works from the keyboard (Tab to move, Enter or Space to act
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues and send changes, and [development.md](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/development.md) for setup, testing against a real Home Assistant instance, and how releases and test builds work. How the cards work and why is in [architecture.md](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/architecture.md); ideas already considered are in [backlog.md](https://github.com/raetha/ha-dockhand-cards/blob/main/docs/backlog.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report issues and send changes, and [development.md](docs/development.md) for setup, testing against a real Home Assistant instance, and how releases and test builds work. How the cards work and why is in [architecture.md](docs/architecture.md); ideas already considered are in [backlog.md](docs/backlog.md).
 
 ---
 
