@@ -122,8 +122,11 @@
   "host_docker_version": {
    "default": "mdi:docker"
   },
+  "state_since": {
+   "default": "mdi:clock-outline"
+  },
   "uptime": {
-   "default": "mdi:restart"
+   "default": "mdi:clock-start"
   },
   "vulnerabilities": {
    "default": "mdi:shield-bug"
@@ -197,6 +200,12 @@
   "disk_usage_build_cache": {
    "default": "mdi:hammer-wrench"
   },
+  "volume_containers": {
+   "default": "mdi:database"
+  },
+  "volume_size": {
+   "default": "mdi:harddisk"
+  },
   "activity_events_today": {
    "default": "mdi:pulse"
   },
@@ -226,6 +235,15 @@
   },
   "stack_pending_updates": {
    "default": "mdi:update"
+  },
+  "image": {
+   "default": "mdi:package-variant-closed"
+  },
+  "untagged_images": {
+   "default": "mdi:package-variant"
+  },
+  "network": {
+   "default": "mdi:lan"
   }
  },
  "binary_sensor": {
@@ -279,6 +297,9 @@
   },
   "image_pruning": {
    "default": "mdi:broom"
+  },
+  "build_cache_pruning": {
+   "default": "mdi:broom"
   }
  },
  "button": {
@@ -314,6 +335,9 @@
   },
   "prune_volumes": {
    "default": "mdi:database-remove"
+  },
+  "prune_build_cache": {
+   "default": "mdi:package-variant-remove"
   }
  },
  "number": {
@@ -335,6 +359,9 @@
    "default": "mdi:shield-search"
   },
   "image_prune_mode": {
+   "default": "mdi:broom"
+  },
+  "build_cache_prune_mode": {
    "default": "mdi:broom"
   },
   "default_vulnerability_scanner": {

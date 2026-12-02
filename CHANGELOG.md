@@ -10,6 +10,36 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
+### Added
+
+- The Vulnerability card lists the most affected containers under its totals, most severe first, with each one's four counts and, with several environments, its environment's pill (`top_containers`, 5 by default). Needs ha-dockhand 2.2.0 with Dockhand 1.0.59 or later and the containers' vulnerability sensors turned on.
+- The Containers card can show each container's findings as a row detail (`vulnerabilities`, after health) and sort by them (`sort_by: vulnerabilities`), with the same requirements.
+
+### Changed
+
+- With several Dockhands, global schedules on the Schedules card and the dashboard's choice of instance name each Dockhand by its name (rename its integration entry, with ha-dockhand 2.2 or later, or its Dockhand device) rather than its address.
+- The Vulnerability card no longer shows each Dockhand's address after its environments' names when there are several Dockhands: the names say which environment, and the README says what to do when two Dockhands use the same one.
+- Italian and Dutch use Dockhand's own words for the same things (Dockhand 1.0.60 added both languages), such as *image*, *network*, *deploy* and *prune*, so the cards match what you see in Dockhand.
+
+### Fixed
+
+- Dockhand 1.0.60's build cache prune schedules show their type by name in the Schedules card and can be picked in its type filter.
+- Lists sort in the language you chose in Home Assistant rather than your browser's, ignoring capitals: the stack filter no longer puts "Zeta" before "alpha".
+- A row's pills could stay while its name was cut by a fraction of a pixel ("w…" for "web"); they now make room.
+- Names you can click no longer lose part of a letter to the rounded corner of their highlight (the tail of a "p" at the start of a name, as in the Vulnerability card's rows).
+
+### Internal
+
+- Development dependencies updated: Rollup 4.69.2, ESLint 10.16.0, globals 17.15.0, Vitest 5.1.2, typescript-eslint 8.74.0 and home-assistant-js-websocket 9.9.0 (whose entity type is now `HassEntityState`), and cross-spawn and terser past their advisories; the built cards are byte-for-byte unchanged by those. The HTML minifier the build uses is forced past an advisory (html-minifier-next 9.1.2): the cards' templates are minified slightly differently and render the same.
+- The README's links to the development docs work where HACS shows it.
+- The screenshot harness's benchmark counts the cards the Overview card embeds in its first render, rather than in its first update, which had made that update look 60–85 ms slow.
+- The screenshot harness's accessibility check also fails a row whose name is cut short while its pills still show.
+- The screenshot harness shows one Dockhand at `dockhand.local:3000`, like the docs and most setups, rather than one per environment.
+- The screenshot harness's accessibility check (`a11y.py`) also finds content cut off by rounded corners, so a clipped name fails it instead of needing a close look at a screenshot.
+- The license names the copyright holder as Elias Hunt (raetha).
+
 ## [2.1.0] - 2026-11-20
 
 Containers now show their stack's Dockhand tags, drawn so you can tell them from their own, as Dockhand's containers list shows them. Update the Dockhand integration to 2.1.0 at the same time.
@@ -728,7 +758,8 @@ so a user's own icon customization is reflected automatically.
   from `hass.language`. Custom mode's section-checkbox labels specifically are English-only for
   now — see `docs/BACKLOG.md`.
 
-[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...HEAD
+[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...HEAD
+[2.2.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/raetha/ha-dockhand-cards/compare/v1.5.1...2.0.0
 [1.5.1]: https://github.com/raetha/ha-dockhand-cards/compare/v1.5.0...v1.5.1

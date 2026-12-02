@@ -81,7 +81,30 @@ export class RowFitController implements ReactiveController {
 
 /** Whether the row's name is cut, or its left side holds more than fits. */
 function isSqueezed(row: Element): boolean {
-  return isCut(row.querySelector('.item-name')) || isCut(row.querySelector('.row-left'));
+  return nameCut(row.querySelector('.item-name')) || isCut(row.querySelector('.row-left'));
+}
+
+/** A name's text width and the width it's given, to the fraction of a
+ * pixel: the browser shows an ellipsis for any overflow, which
+ * scrollWidth and clientWidth (whole pixels) can hide (22.1px of "web" in
+ * a 21.9px box reads 22 and 22). Where layout gives no fractions (a
+ * test's DOM), those whole pixels. */
+function nameWidths(name: HTMLElement): { text: number; shown: number } {
+  const range = document.createRange();
+  range.selectNodeContents(name);
+  const text = range.getBoundingClientRect?.().width ?? 0;
+  const box = name.getBoundingClientRect().width;
+  if (!text || !box) return { text: name.scrollWidth, shown: name.clientWidth };
+  const style = getComputedStyle(name);
+  const inset = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0) + (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0);
+  return { text, shown: box - inset };
+}
+
+/** Whether a name shows less than all of itself. */
+function nameCut(name: HTMLElement | null): boolean {
+  if (!name) return false;
+  const { text, shown } = nameWidths(name);
+  return text - shown > 0.01;
 }
 
 /** How much of a cut name to keep before its row's labels give way, and
@@ -104,9 +127,10 @@ function nameSideMinimum(row: HTMLElement): number {
 /** Whether a name is cut to less than NAME_MIN_EM (or all of itself, if
  * it's shorter). */
 function nameTooShort(name: HTMLElement | null): boolean {
-  if (!name || !isCut(name)) return false;
+  if (!name || !nameCut(name)) return false;
+  const { text, shown } = nameWidths(name);
   const em = parseFloat(getComputedStyle(name).fontSize) || 14;
-  return name.clientWidth < Math.min(name.scrollWidth, NAME_MIN_EM * em);
+  return shown < Math.min(text, NAME_MIN_EM * em);
 }
 
 /** Whether an element shows less than its content. A pixel's slack, as

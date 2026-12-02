@@ -70,6 +70,8 @@ Dependabot proposes updates weekly into `dev` (`.github/dependabot.yml`), for np
 
 - `minimatch` `^11.0.1`: eslint, `@eslint/config-array` and typescript-eslint still ask for minimatch 10, which has a denial-of-service advisory fixed only in 11. Linting gives identical results with 11. Remove once eslint and typescript-eslint depend on minimatch 11 (`npm ls minimatch` shows no "overridden").
 
+`html-minifier-next` is forced to 9.1.2 or later (`overrides` in `package.json`) for GHSA-9wmg-23wv-h297, a slow regular expression on large input: `@lit-labs/rollup-plugin-minify-html-literals` (0.2.0, its newest) still asks for 2.x. 9.x minifies the templates slightly differently (it drops the quotes around attribute bindings, `class=${x}`, which Lit accepts); every card renders pixel-for-pixel the same in the screenshot harness in both themes, `a11y.py` passes, and every editor mounts without errors. Remove the override once the plugin asks for a fixed version.
+
 Advisories in build tooling don't fail `npm run verify` (it audits only what ships in the bundles); CI's report-only `npm audit` step shows them as a warning, and Dependabot's security updates open pull requests for the ones with a fix.
 
 ## Translations
@@ -83,7 +85,9 @@ Home Assistant's translation system only covers backend strings (an integration'
 
 ## Accessibility and colors
 
-`scripts/screenshot-harness/a11y.py` runs axe-core's WCAG 2.1 A/AA rules over every card and editor in both themes. Run it after any change to a card's markup or colors; it exits non-zero on any violation.
+`scripts/screenshot-harness/a11y.py` runs axe-core's WCAG 2.1 A/AA rules over every card and editor in both themes, and finds content cut off by rounded corners (`clipped-by-corner`). Run it after any change to a card's markup, colors or styles; it exits non-zero on any finding.
+
+- **A clickable element that clips its content keeps it clear of its corners.** `.clickable`'s rounded corners clip whatever an element with `overflow: hidden` holds, so a truncated name lost the tail of a "p" at its start. `.clickable.truncate` gets room inside, taken back outside (`padding: 2px 4px; margin: -2px -4px`), so the text stays put and the hover background reaches past it; a new clipping element that's clickable needs the same.
 
 - **Interactive things use `renderIcon()` or the `.row-target` pattern**, so they get `tabindex`, `role="button"`, Enter/Space handling and a visible focus ring. Never nest clickable elements.
 - **Use Home Assistant's theme colors unchanged** (`--success-color`, `--primary-color`, …), so the cards match the rest of HA; a user who needs more contrast picks a theme for it. `a11y.py` excuses text in HA's default colors for that reason. Colored text uses the `--dockhand-*-text-color` properties so a theme can tune words separately from icons.

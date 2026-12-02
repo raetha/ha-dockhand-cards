@@ -5,7 +5,7 @@
  * them.
  */
 import { html, nothing, type TemplateResult } from 'lit';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { HomeAssistant } from './ha-types';
 import { NONE, type FilterExtractor } from './filters';
 import { findPrimaryEntityByDomain, resolveContainerEntities } from './entity-resolver';
@@ -18,7 +18,7 @@ const KNOWN = (state: string | undefined): state is string => !!state && state !
 
 /** A container's state, with Exited split by exit code (ha-dockhand 2.0's
  * `exit_code`); an exited container without one matches neither. */
-export function containerStateValues(stateObj: HassEntity | undefined): string[] {
+export function containerStateValues(stateObj: HassEntityState | undefined): string[] {
   const st = stateObj?.state;
   if (!KNOWN(st)) return [];
   if (st !== 'exited') return [st];
@@ -28,7 +28,7 @@ export function containerStateValues(stateObj: HassEntity | undefined): string[]
 
 /** A container's health; NONE when it has no health check (ha-dockhand only
  * creates the sensor for one). */
-export function containerHealthValues(healthObj: HassEntity | undefined): string[] {
+export function containerHealthValues(healthObj: HassEntityState | undefined): string[] {
   if (!healthObj) return [NONE];
   return KNOWN(healthObj.state) ? [healthObj.state] : [];
 }
@@ -47,7 +47,7 @@ export function containerUpdateValues(hass: HomeAssistant, deviceId: string): st
   return [];
 }
 
-export function tagValues(stateObj: HassEntity | undefined): string[] {
+export function tagValues(stateObj: HassEntityState | undefined): string[] {
   if (!stateObj) return [];
   return namesOrNone(entityTags(stateObj));
 }

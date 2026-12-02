@@ -1,6 +1,8 @@
 """Automated accessibility check: runs axe-core (WCAG 2.1 A/AA rules) over
 every card and every editor, in both themes, against the same mock data and
-real built bundle the screenshots use.
+real built bundle the screenshots use. It also finds text cut off by a
+rounded corner (see clipped_by_corners) and names cut short beside pills
+that should have given way (CROWDED_NAMES), which axe doesn't look for.
 
 Run from this folder with the harness server up (see README.md):
 
@@ -18,9 +20,12 @@ colors (see HA_THEME_COLORS).
 """
 
 import asyncio
+import io
 import json
 import re
 import sys
+
+from PIL import Image, ImageChops
 
 from playwright.async_api import async_playwright
 
@@ -38,6 +43,7 @@ EXTRA_CARDS = [
     ('dockhand-environment-card', {'device_id': 'env_3', 'mode': 'standard'}),
     ('dockhand-environment-card', {'device_id': 'env_1', 'mode': 'detailed'}),
     ('dockhand-vulnerability-card', {}),
+    ('dockhand-containers-card', {'exclude_device_ids': ['env_2', 'env_3', 'env_4'], 'visible_badges': ['vulnerabilities', 'health'], 'sort_by': 'vulnerabilities'}),
 ]
 
 EDITORS = sorted({tag for tag, *_ in CARDS} | {tag for tag, _ in EXTRA_CARDS})
@@ -83,6 +89,86 @@ async def run(page, slot_id):
     )
 
 
+# Every element that clips its content (overflow other than visible) and has
+# rounded corners, through every shadow root under a slot.
+CLIPPING_ELEMENTS = """(id) => {
+    const out = [];
+    const walk = (root) => {
+        for (const e of root.querySelectorAll('*')) {
+            if (e.shadowRoot) walk(e.shadowRoot);
+            const cs = getComputedStyle(e);
+            if (cs.overflow === 'visible' || !e.textContent.trim()) continue;
+            const radii = [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomLeftRadius, cs.borderBottomRightRadius];
+            if (radii.some((r) => parseFloat(r) > 0)) out.push(e);
+        }
+    };
+    walk(document.getElementById(id));
+    return out;
+}"""
+
+# The element's own paint is hidden for both shots, so only what it contains
+# can differ: a rounded pill's background isn't a finding.
+BARE = "e => { e.dataset.a11yStyle = e.getAttribute('style') ?? ''; Object.assign(e.style, {background: 'none', borderColor: 'transparent', boxShadow: 'none'}); }"
+SQUARE = "e => { e.style.borderRadius = '0'; }"
+RESTORE = "e => { e.setAttribute('style', e.dataset.a11yStyle); delete e.dataset.a11yStyle; if (!e.getAttribute('style')) e.removeAttribute('style'); }"
+
+
+async def _shot(page, clip):
+    return Image.open(io.BytesIO(await page.screenshot(clip=clip))).convert('L')
+
+
+async def clipped_by_corners(page, slot_id):
+    """Elements whose rounded corners cut off part of their content: what
+    changes when the corners are made square. A clickable name that
+    truncates (overflow: hidden) clipped the tail of a "p" at its start to
+    .clickable's 6px corner; nothing else looks for that, and a screenshot
+    only shows it to someone zooming in."""
+    found = []
+    elements = await page.evaluate_handle(CLIPPING_ELEMENTS, slot_id)
+    for i in range(await elements.evaluate('(list) => list.length')):
+        el = await elements.evaluate_handle('(list, i) => list[i]', i)
+        await el.scroll_into_view_if_needed()
+        box = await el.bounding_box()
+        if not box or box['width'] < 1 or box['height'] < 1:
+            continue
+        clip = {'x': box['x'] - 2, 'y': box['y'] - 2, 'width': box['width'] + 4, 'height': box['height'] + 4}
+        await el.evaluate(BARE)
+        rounded = await _shot(page, clip)
+        await el.evaluate(SQUARE)
+        square = await _shot(page, clip)
+        await el.evaluate(RESTORE)
+        pixels = ImageChops.difference(rounded, square).point(lambda v: 255 if v > 20 else 0).histogram()[255]
+        if pixels:
+            target, html = await el.evaluate("e => [e.tagName.toLowerCase() + [...e.classList].map((c) => '.' + c).join(''), e.outerHTML.split('>')[0] + '> ' + e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 60)]")
+            found.append({'target': target, 'html': html, 'summary': f'{pixels} pixel(s) of content cut off by its rounded corners'})
+    return found
+
+
+# Rows whose name is cut short while pills that should give way first
+# still show (row-fit.ts): measured to the fraction of a pixel, since the
+# browser draws an ellipsis for any overflow.
+CROWDED_NAMES = """(id) => {
+    const out = [];
+    const walk = (root) => {
+        for (const e of root.querySelectorAll('*')) if (e.shadowRoot) walk(e.shadowRoot);
+        for (const row of root.querySelectorAll('.row')) {
+            const name = row.querySelector('.item-name');
+            if (!name || !name.textContent.trim()) continue;
+            const range = document.createRange();
+            range.selectNodeContents(name);
+            const text = range.getBoundingClientRect().width;
+            const shown = name.getBoundingClientRect().width;
+            const em = parseFloat(getComputedStyle(name).fontSize) || 14;
+            if (text - shown <= 0.01 || shown >= Math.min(text, 6 * em)) continue;
+            const shownPills = [...row.querySelectorAll('.name-label, .tag-pills, .tag-summary')].filter((p) => p.getClientRects().length > 0);
+            if (shownPills.length) out.push({ target: 'row ' + name.textContent.trim(), html: shownPills.map((p) => p.textContent.trim()).join(', '), summary: `name shows ${shown.toFixed(1)} of ${text.toFixed(1)}px beside pills that should give way` });
+        }
+    };
+    walk(document.getElementById(id));
+    return out;
+}"""
+
+
 async def check_theme(browser, light):
     page = await browser.new_page()
     page.on('pageerror', lambda exc: print('[pageerror]', exc))
@@ -112,6 +198,14 @@ async def check_theme(browser, light):
             if not nodes:
                 continue
             entry = found.setdefault(v['id'], {'impact': v['impact'], 'help': v['help'], 'where': []})
+            entry['where'].append((label, nodes))
+        crowded = await page.evaluate(CROWDED_NAMES, slot_id)
+        if crowded:
+            entry = found.setdefault('name-crowded-by-pills', {'impact': 'moderate', 'help': "A row's pills must give way before its name is cut short", 'where': []})
+            entry['where'].append((label, crowded))
+        nodes = [n for n in await clipped_by_corners(page, slot_id) if not from_shim(n)]
+        if nodes:
+            entry = found.setdefault('clipped-by-corner', {'impact': 'moderate', 'help': 'Content must not be cut off by rounded corners', 'where': []})
             entry['where'].append((label, nodes))
     await page.close()
     return found

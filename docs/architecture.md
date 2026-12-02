@@ -175,7 +175,7 @@ Wedges and rounded corners come from `d3-shape`'s `arc()`, the one dependency be
 - **`updateStatus` / `updateKindIcon` / `renderUpdateKindIcon`** (`common/update-kind.ts`): what an update entity that's on means — `installable`, `tag` (newer tag only), `pinned` (moved digest on a digest-pinned image) or `held` (`update_held_hours`); the last three have nothing to install. Orange arrow, grey tag, orange pin, grey clock, as in Dockhand's containers list.
 - **`renderTagPills` / `containerTags`** (`common/tag-pills.ts`): Dockhand tags as colored pills, plus the count pill `RowFitController` swaps in; the pill group shrinks before the name does. `containerTags()` adds a container's stack's tags after its own, read from the stack's Status sensor through the container device's parent, so ha-dockhand stores each only once: outlined when only the stack has one, filled and outlined when both do. `stackTags()` outlines a stack's own tags on the Stacks and Stack cards too, so an outline means a stack's tag everywhere. The container Tags filter uses it too.
 - **`PairGridController`** (`common/pair-grid.ts`): stacks every `.grid-2` pair at once when the widest item won't fit in half the width, measured from content.
-- **`RowFitController`** (`common/row-fit.ts`): on a list row whose name would be cut, tags that don't fit fold into one count pill (`.compact-tags`), or are left out when even that doesn't fit (`.no-tags`); then the name's environment, type and instance pills (`.name-label`) when the name would show less than 6em (`.no-labels`). For an aligned list it then sets the name track's minimum, drops an Updates row's tag pill text when its version would be cut (`.compact-version`) and makes the list scroll sideways if it still doesn't fit (`.overflowing`); §13. Measured with the classes off each time, so rows don't flip back and forth.
+- **`RowFitController`** (`common/row-fit.ts`): on a list row whose name would be cut, tags that don't fit fold into one count pill (`.compact-tags`), or are left out when even that doesn't fit (`.no-tags`); then the name's environment, type and instance pills (`.name-label`) when the name would show less than 6em (`.no-labels`). A name counts as cut by its fractional widths (a range around its text against its box): the browser draws an ellipsis for any overflow, which whole-pixel `scrollWidth`/`clientWidth` can miss. For an aligned list it then sets the name track's minimum, drops an Updates row's tag pill text when its version would be cut (`.compact-version`) and makes the list scroll sideways if it still doesn't fit (`.overflowing`); §13. Measured with the classes off each time, so rows don't flip back and forth.
 
 ## 18. CSS classes
 
@@ -233,7 +233,9 @@ Schedules resolve through `via_device_id`, an HA-assigned unique id, which is be
 
 ## 20. Naming a Dockhand instance: the `configuration_url` host
 
-To tell a person which instance something belongs to (the Schedules card's global schedules when several instances have them), use `getInstanceLabel()` (`common/format.ts`): the host of the device's `configuration_url`, which every ha-dockhand device carries. Environment names and numbers can repeat across instances and an instance has no single environment to name it by; two entries share a host only if they point at the same server.
+To tell a person which instance something belongs to (the Schedules card's global schedules when several instances have them, the dashboard's instance picker), use `getInstanceName()` (`common/device-utils.ts`): the name of the entry's instance device (`<entry_id>_instance`), which the user controls (renaming the device, or the entry, whose title ha-dockhand 2.2+ names it after), falling back to `getInstanceLabel()` (`common/format.ts`), the host of the device's `configuration_url`, without one. Environment names and numbers can repeat across instances and an instance has no single environment to name it by; two entries share a host only if they point at the same server.
+
+Two Dockhands can each have an environment of the same name, and the cards don't try to tell them apart: an environment's own address is unique but not readable, and a Dockhand's host says little more. The docs say to give environments distinct names instead (README, "Several Dockhand instances").
 
 ## 21. List card filters
 
@@ -258,3 +260,7 @@ The Stacks, Containers, Updates and Schedules cards take `filters:`, a map from 
 - **Regenerating:** by default HA rebuilds a strategy whenever the entity, device, area or floor registry changes. The dashboard and environment views' `shouldRegenerate()` narrows that to the set of environments (and their names): the cards already follow containers and stacks themselves. A settings change rebuilds it anyway. The environment view also rebuilds when its detail badges or its vulnerability scanning come or go (`environmentPageKey`), so turning one on shows without a reload.
 - View paths come from the device id, not the name, since names repeat across instances.
 - A section strategy and free layout: see `docs/backlog.md`.
+
+## 23. Sorting text
+
+Names and labels people read sort with `compareText()` (`common/compare.ts`), as Home Assistant's own lists do: in the language chosen in Home Assistant (which it puts on `<html lang>`, so no `hass` needs passing to a sort), case ignored. Never `localeCompare()` without a locale or a bare `.sort()` on names: those follow the browser's language, or put every capital first.

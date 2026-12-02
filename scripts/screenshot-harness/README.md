@@ -7,7 +7,7 @@ Renders the real, built cards (`dist/`) in a headless browser against made-up da
 ```bash
 cd scripts/screenshot-harness
 npm install                        # @mdi/js, @fontsource/roboto, axe-core
-pip install playwright
+pip install playwright pillow
 python3 -m playwright install chromium
 ```
 
@@ -38,6 +38,10 @@ python3 a11y.py --verbose    # also list every affected element
 
 Runs [axe-core](https://github.com/dequelabs/axe-core)'s WCAG 2.1 A/AA rules over every card in `CARDS`, a few more states, and every editor, in both themes, on Home Assistant's dashboard background. Elements drawn by `ha-shims.mjs` are skipped, and so is text in Home Assistant's own theme colors, which the cards use unchanged. It checks names, roles, nesting and contrast, not whether a card makes sense read aloud.
 
+It also reports `clipped-by-corner`: content cut off by an element's rounded corners. Every element that clips its content (`overflow` other than `visible`) and has rounded corners is screenshotted with its corners rounded and square, its own background, border and shadow hidden both times, and any pixel that differs is content the corners cut off. That's how a clickable name lost the tail of its first "p"; it takes a zoomed-in look to see otherwise. Needs Pillow (`pip install pillow`).
+
+And `name-crowded-by-pills`: a row whose name is cut short (to less than 6em, or less than all of a shorter name) while any of its pills still show, which `RowFitController` should have prevented. Measured to the fraction of a pixel, since the browser draws an ellipsis for any overflow.
+
 ## How it works
 
 - **`mock-data.mjs`** builds `hass.devices`, `hass.entities` and `hass.states` as ha-dockhand 2.0 makes them: four environments (Nebula, Aurora, Orion offline, Vega), each with the same stacks and containers, plus schedules. Device identifiers, `translation_key`s, states and attributes follow ha-dockhand's own (`docs/development.md` → "Test data looks like Home Assistant's"); counts are worked out from the containers and stacks listed, so they can't disagree. Every name and value is made up.
@@ -58,7 +62,7 @@ Regenerates `icon-paths.json` from every `mdi:` icon in `src/`, this harness and
 python3 bench.py [--copies N] [--others N] [--updates N]
 ```
 
-With the harness served as for screenshots: copies every container and stack `--copies` times (default 10), adds `--others` unrelated entities (default 5000) as a real Home Assistant has, mounts each card in `CARDS`, and prints its first render and its update on a new `hass` in which one entity elsewhere changed, in milliseconds. Home Assistant sends one of those whenever any state changes, so the update is the number to keep small.
+With the harness served as for screenshots: copies every container and stack `--copies` times (default 10), adds `--others` unrelated entities (default 5000) as a real Home Assistant has, mounts each card in `CARDS`, and prints its first render (including any cards it embeds, as the Overview card does) and its median and slowest update on a new `hass` in which one entity elsewhere changed, in milliseconds. Home Assistant sends one of those whenever any state changes, so the update is the number to keep small.
 
 ## Limitations
 

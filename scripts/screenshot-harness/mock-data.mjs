@@ -2,6 +2,9 @@
 // in a headless browser, with no real instance data at all — every name,
 // ID, and value below is made up for demonstration purposes.
 
+// One Dockhand with every environment, as nearly everyone has, at the
+// address the docs use.
+const DOCKHAND_URL = 'http://dockhand.local:3000';
 // A config entry id as Home Assistant makes them (a ULID).
 const ENTRY_ID = '01JDEMO0ENTRY000000000000';
 
@@ -93,7 +96,7 @@ function buildEnvironment(addDevice, addEntity, opts) {
   addDevice(
     device(envDeviceId, [`env_${envId}`], name, {
       model: 'Environment',
-      configuration_url: `http://${slug}.example.internal:2376/settings?tab=environments&edit=${envId}`,
+      configuration_url: `${DOCKHAND_URL}/settings?tab=environments&edit=${envId}`,
       hw_version: connectionType
     })
   );
@@ -210,11 +213,12 @@ function buildEnvironment(addDevice, addEntity, opts) {
       netRx: 184320,
       netTx: 92160,
       blkRead: 15728640,
-      blkWrite: 4194304
+      blkWrite: 4194304,
+      vulns: [0, 0, 2, 1]
     },
-    { name: 'postgres', state: 'running', health: 'healthy', cpu: 6.1, mem: 12.4, memLimit: 1024, update: 'tag', newer: '17.6', newerBump: 'major', newerCount: 7, image: 'postgres:16' },
-    { name: 'redis', state: 'running', health: 'healthy', cpu: 1.1, mem: 3.2, memLimit: 256, update: 'held', heldHours: 9, image: 'redis:7.2' },
-    { name: 'traefik', state: 'running', health: null, cpu: 0.4, mem: 1.8, memLimit: 256, update: 'generic', newer: 'v3.5', newerBump: 'minor', newerCount: 4, image: 'traefik:v3.1' },
+    { name: 'postgres', state: 'running', health: 'healthy', cpu: 6.1, mem: 12.4, memLimit: 1024, update: 'tag', newer: '17.6', newerBump: 'major', newerCount: 7, image: 'postgres:16', vulns: [0, 2, 1, 0] },
+    { name: 'redis', state: 'running', health: 'healthy', cpu: 1.1, mem: 3.2, memLimit: 256, update: 'held', heldHours: 9, image: 'redis:7.2', vulns: [0, 0, 0, 0] },
+    { name: 'traefik', state: 'running', health: null, cpu: 0.4, mem: 1.8, memLimit: 256, update: 'generic', newer: 'v3.5', newerBump: 'minor', newerCount: 4, image: 'traefik:v3.1', vulns: [0, 0, 1, 0] },
     {
       name: 'worker',
       state: 'running',
@@ -272,7 +276,7 @@ function buildEnvironment(addDevice, addEntity, opts) {
     addDevice(
       device(devId, [`container_${envId}_${c.name}`], `${name} – Containers – ${c.name}`, {
         model: 'Container',
-        configuration_url: `http://${slug}.example.internal:2376/containers`,
+        configuration_url: `${DOCKHAND_URL}/containers`,
         via_device_id: stackOf[c.name] ? `stack_${envId}_${stackOf[c.name]}` : `env_${envId}_Containers`
       })
     );
@@ -323,6 +327,13 @@ function buildEnvironment(addDevice, addEntity, opts) {
       addEntity(entity(`sensor.${slug}_${c.name}_block_read`, devId, 'container_block_read', mib(c.blkRead), { unit_of_measurement: 'MiB' }));
       addEntity(entity(`sensor.${slug}_${c.name}_block_write`, devId, 'container_block_write', mib(c.blkWrite), { unit_of_measurement: 'MiB' }));
     }
+    // ha-dockhand 2.2.0's counts per container (critical, high, medium,
+    // low), adding up to the environment's; worker's and backup's images
+    // aren't scanned yet, so theirs are unknown.
+    const vulnKeys = ['vulnerabilities_critical', 'vulnerabilities_high', 'vulnerabilities_medium', 'vulnerabilities_low'];
+    const vuln = (v) => (online ? v : 'unavailable');
+    addEntity(entity(`sensor.${slug}_${c.name}_vulnerabilities`, devId, 'vulnerabilities', vuln(c.vulns ? String(c.vulns.reduce((a, b) => a + b, 0)) : 'unknown')));
+    vulnKeys.forEach((key, i) => addEntity(entity(`sensor.${slug}_${c.name}_${key}`, devId, key, vuln(c.vulns ? String(c.vulns[i]) : 'unknown'))));
     const newer = c.newer ? { newer_version: c.newer, newer_version_bump: c.newerBump, newer_versions_count: c.newerCount } : {};
     const tag = c.image.split(':')[1];
     const update = {
@@ -340,7 +351,7 @@ function buildEnvironment(addDevice, addEntity, opts) {
 
   for (const s of stacks) {
     const devId = `stack_${envId}_${s.name}`;
-    addDevice(device(devId, [`stack_${envId}_${s.name}`], `${name} – Stacks – ${s.name}`, { model: `${s.type} Stack`, configuration_url: `http://${slug}.example.internal:2376/stacks`, via_device_id: `env_${envId}_Stacks` }));
+    addDevice(device(devId, [`stack_${envId}_${s.name}`], `${name} – Stacks – ${s.name}`, { model: `${s.type} Stack`, configuration_url: `${DOCKHAND_URL}/stacks`, via_device_id: `env_${envId}_Stacks` }));
     // Same as ha-dockhand: on while running or partially running.
     addEntity(entity(`switch.${slug}_stacks_${s.name}`, devId, null, s.status === 'running' || s.status === 'partial' ? 'on' : 'off', {}, { friendly_name: s.name }));
     addEntity(entity(`button.${slug}_stacks_${s.name}_restart`, devId, 'restart', 'unknown'));

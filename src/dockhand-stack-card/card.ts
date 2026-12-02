@@ -1,6 +1,6 @@
 import { loadEditor } from '../common/editor-loader';
 import { LitElement, html, nothing, type TemplateResult } from 'lit';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import { state } from 'lit/decorators.js';
 import { fireEvent, type LovelaceCard, type LovelaceCardEditor } from 'custom-card-helpers';
 
@@ -38,7 +38,7 @@ const SYNC_ICON: Record<string, string> = {
 interface ContainerPillInfo {
   entityId: string;
   /** The container's State entity's state object. */
-  state: HassEntity;
+  state: HassEntityState;
   /** See updateStatus() in common/update-kind.ts. */
   updateStatus?: UpdateStatus;
   /** The container's update entity, which its update icon opens. */

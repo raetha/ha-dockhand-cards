@@ -12,6 +12,7 @@ Ideas and gaps already evaluated and deliberately deferred or rejected, and why 
 
 ## Containers / Stacks cards
 
+- **Letting users order the row columns** (Containers: updates, health, vulnerabilities, CPU, memory; Stacks: updates, container count, CPU, memory), as environments and the Overview's cards can be ordered. Sized 2026-11-23 as moderate, about 300–400 lines with tests and translations: a new `columns_order` key (not `visible_badges`' own order, which would quietly reorder existing dashboards whose lists happen to differ), and the column options as a drag-to-reorder list with show/hide toggles built from the sortable list the Overview and environment ordering use, environment and tags staying as checkboxes beside the name and controls staying last. Schedules (next run only) and Updates (fixed columns) left out. Not critical; only if asked.
 - **Rolling a stack's containers' tags up to the stack** on the Stacks and Stack cards, the reverse of the stack tags a container shows (`containerTags()`), drawn as their own look. Dockhand's stacks list rolls up its services' label tags; ha-dockhand 2.1 keeps those on the containers. Only if asked (2026-11-20).
 - **A setting to hide a stack's tags on its containers**, like Dockhand's own per-browser one. Only if asked (2026-11-20).
 - **Grouping by Dockhand tag** on the Containers and Stacks cards (filtering by tag shipped in 2.0.0). A row can have several tags, so it would appear in several groups; not attempted yet.
@@ -19,6 +20,7 @@ Ideas and gaps already evaluated and deliberately deferred or rejected, and why 
 
 ## Cross-card
 
+- **Telling apart environments of the same name in two Dockhands.** Tried 2026-11-23 with each Dockhand's host in a pill wherever such a name showed, and reverted: the host says little to a person, and it added upkeep across every card for a rare setup. The README asks for distinct names instead. If it's ever needed, label by the Dockhand's name (`getInstanceName()`, which follows the entry's title), as global schedules are, rather than an address.
 - **A section strategy per environment** for the Dockhand dashboard (§22): Home Assistant after 2026.8 lets a registered section strategy be picked under "Automatic section", with a preview (`getStubConfig`) and an editor (`getConfigElement`, needed there); 2026.8 has no picker, so it would be YAML-only until the minimum moves. Set aside: with settings it comes close to an Overview card limited to one environment, which already works in any dashboard.
 - **Free layout in the Dockhand dashboard** (dragging its sections and cards around): a strategy writes the layout each time, so that's what **Take control** is for. Its settings cover which sections, their order and their settings.
 

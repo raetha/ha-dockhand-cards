@@ -1,5 +1,5 @@
 import { html, nothing, type TemplateResult } from 'lit';
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { HomeAssistant } from './ha-types';
 import { getStackName, isStackDevice } from './device-utils';
 import { resolveStackEntities } from './entity-resolver';
@@ -22,7 +22,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 /** The tags on a container's State or a stack's Status sensor, in
  * Dockhand's order. */
-export function entityTags(stateObj: HassEntity | undefined): DockhandTag[] {
+export function entityTags(stateObj: HassEntityState | undefined): DockhandTag[] {
   const names = stateObj?.attributes.tags;
   if (!Array.isArray(names)) return [];
   const colors = (stateObj?.attributes.tag_colors ?? {}) as Record<string, unknown>;
@@ -40,7 +40,7 @@ export function entityTags(stateObj: HassEntity | undefined): DockhandTag[] {
  * Status sensor (the container device's parent) so they aren't stored
  * twice. A tag on both stays where the container has it, marked as on the
  * stack too. */
-export function containerTags(hass: HomeAssistant, deviceId: string | undefined, stateObj: HassEntity | undefined): DockhandTag[] {
+export function containerTags(hass: HomeAssistant, deviceId: string | undefined, stateObj: HassEntityState | undefined): DockhandTag[] {
   const own = entityTags(stateObj);
   const device = deviceId ? hass.devices?.[deviceId] : undefined;
   const parent = device?.via_device_id ? hass.devices?.[device.via_device_id] : undefined;
@@ -57,7 +57,7 @@ export function containerTags(hass: HomeAssistant, deviceId: string | undefined,
 
 /** A stack's own tags, marked as a stack's so they're outlined as they
  * are on its containers. */
-export function stackTags(stateObj: HassEntity | undefined): DockhandTag[] {
+export function stackTags(stateObj: HassEntityState | undefined): DockhandTag[] {
   return entityTags(stateObj).map((tag) => ({ ...tag, stack: '' }));
 }
 

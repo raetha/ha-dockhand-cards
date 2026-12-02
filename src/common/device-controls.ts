@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import { fireEvent } from 'custom-card-helpers';
 
-import type { HassEntity } from 'home-assistant-js-websocket';
+import type { HassEntityState } from 'home-assistant-js-websocket';
 
 import type { HomeAssistant } from './ha-types';
 import { findPrimaryEntityByDomain, resolveEntities } from './entity-resolver';
@@ -59,7 +59,7 @@ export interface DeviceControls {
   pauseEntityId: string | null;
   /** A stack's redeploy (internal) or deploy / sync-from-git (git) button;
    * at most one exists per stack, none for a container or external stack. */
-  deploy: { entityId: string; state: HassEntity; label: string | undefined } | null;
+  deploy: { entityId: string; state: HassEntityState; label: string | undefined } | null;
 }
 
 /** The start/stop/restart controls to render for a container or stack
@@ -90,7 +90,7 @@ export function resolveDeviceControls(hass: HomeAssistant, deviceId: string, sho
  * or "Sync from Git" to match Dockhand, so the card shows whatever the
  * entity is called rather than a fixed string. Falls back to the friendly
  * name minus the device-name prefix HA builds it with. */
-function deployLabel(hass: HomeAssistant, deviceId: string, state: HassEntity): string | undefined {
+function deployLabel(hass: HomeAssistant, deviceId: string, state: HassEntityState): string | undefined {
   const formatted = hass.formatEntityName?.(state, { type: 'entity' });
   if (formatted) return formatted;
   const friendly = state.attributes.friendly_name;
@@ -194,7 +194,7 @@ export interface ScheduleControls {
  * ha-dockhand offers it for the schedule's type and it's available. */
 export function resolveScheduleControls(hass: HomeAssistant, deviceId: string): ScheduleControls | null {
   const { found } = resolveEntities(hass, deviceId, SCHEDULE_CONTROL_KEYS, ['run', 'enabled']);
-  const usable = (e: { state: HassEntity } | undefined) => e && e.state.state !== 'unavailable';
+  const usable = (e: { state: HassEntityState } | undefined) => e && e.state.state !== 'unavailable';
   const runEntityId = usable(found.run) ? found.run!.entityId : null;
   const enabled = usable(found.enabled) ? { entityId: found.enabled!.entityId, isOn: found.enabled!.state.state === 'on' } : null;
   return runEntityId || enabled ? { runEntityId, enabled } : null;
