@@ -1,7 +1,7 @@
 [![Marketplace](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg?style=for-the-badge)](https://github.com/hacs/default) [![Release](https://img.shields.io/github/v/release/raetha/ha-dockhand-cards?style=for-the-badge)](https://github.com/raetha/ha-dockhand-cards/releases) [![Validation](https://img.shields.io/github/actions/workflow/status/raetha/ha-dockhand-cards/build.yml?branch=main&label=build&style=for-the-badge)](https://github.com/raetha/ha-dockhand-cards/actions/workflows/build.yml)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/raetha/ha-dockhand-cards/main/docs/brand/logo.svg" alt="Dockhand logo" width="256">
+  <img src="docs/brand/logo.svg" alt="Dockhand logo" width="256">
 </p>
 
 # Dockhand Cards for Home Assistant
