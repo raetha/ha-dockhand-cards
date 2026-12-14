@@ -10,6 +10,11 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+### Added
+
+- The dashboard's overview shows the Dockhand version as a badge, one for each Dockhand when it covers several; with a single environment, its page shows it. Needs ha-dockhand 2.3 or later, which adds the version sensor.
+- A Dockhand icon, `dockhand:logo`, drawn from Dockhand's own ship: the version badge uses it, and you can give it to any entity or card that takes an icon, as long as the cards are installed.
+
 ### Internal
 
 - The README links its own files relatively, so the Marketplace shows them from the version you're looking at (a test build included), not only once they reach `main`.

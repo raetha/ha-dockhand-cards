@@ -13,12 +13,22 @@
 import { compareText } from '../common/compare';
 import type { LovelaceCardEditor } from 'custom-card-helpers';
 import type { HomeAssistant } from '../common/ha-types';
-import { getContainerDevicesForEnvironment, getContainerName, getEnvironmentDevices, getStackDevicesForEnvironment, getStackName } from '../common/device-utils';
+import {
+  getContainerDevicesForEnvironment,
+  getContainerName,
+  getEnvironmentDevices,
+  getInstanceDevice,
+  getInstanceName,
+  getStackDevicesForEnvironment,
+  getStackName
+} from '../common/device-utils';
 import { resolveIncludedOrdered } from '../common/environment-scope';
 import { resolveEnvironmentEntities } from '../common/entity-resolver';
+import { entitiesOnDevice } from '../common/registry-index';
+import { DOCKHAND_ICON } from '../common/custom-icons';
 import { loadEditor } from '../common/editor-loader';
 import { t, type CardTranslationKey } from '../common/i18n-card';
-import type { EnvTranslationKey } from '../common/const';
+import { DOCKHAND_DOMAIN, INSTANCE_TRANSLATION_KEYS, type EnvTranslationKey } from '../common/const';
 import type { OverviewSection } from '../dockhand-overview-card/types';
 
 type Config = Record<string, unknown>;
@@ -126,6 +136,43 @@ const environmentKey = (hass: HomeAssistant): string =>
     .map((d) => `${d.deviceId}:${d.name}`)
     .join('|');
 
+/** The Dockhand version as a badge, one for each Dockhand the environments
+ * belong to, named only when there's more than one. From the registry
+ * alone, so a state change never rebuilds the dashboard. ha-dockhand 2.3+. */
+function versionBadges(hass: HomeAssistant, environments: { deviceId: string }[]): Config[] {
+  const entries = [...new Set(environments.flatMap((env) => hass.devices?.[env.deviceId]?.config_entry_id ?? []))];
+  return entries.flatMap((entryId) => {
+    const device = getInstanceDevice(hass, entryId);
+    const entity =
+      device &&
+      entitiesOnDevice(hass, device.id).find((e) => e.platform === DOCKHAND_DOMAIN && e.translation_key === INSTANCE_TRANSLATION_KEYS.dockhandVersion)?.entity_id;
+    if (!device || !entity) return [];
+    const named = entries.length > 1 ? { show_name: true, name: getInstanceName(hass, device) } : {};
+    return [{ type: 'entity', entity, icon: DOCKHAND_ICON, ...named }];
+  });
+}
+
+// Home Assistant asks whether to rebuild on every state change, and
+// replaces hass.devices and hass.entities only when the registries change:
+// the key is worked out once per registry pair.
+const dashboardKeys = new WeakMap<object, WeakMap<object, string>>();
+
+/** What the dashboard is built from: the environments, and the version
+ * badges, so updating ha-dockhand adds them without a reload. */
+function dashboardKey(hass: HomeAssistant): string {
+  const devices = hass.devices ?? {};
+  const entities = hass.entities ?? {};
+  let byEntities = dashboardKeys.get(devices);
+  if (!byEntities) dashboardKeys.set(devices, (byEntities = new WeakMap()));
+  let key = byEntities.get(entities);
+  if (key === undefined) {
+    const badges = versionBadges(hass, getEnvironmentDevices(hass)).map((b) => `${b.entity as string}:${(b.name as string | undefined) ?? ''}`);
+    key = `${environmentKey(hass)}|${badges.join(',')}`;
+    byEntities.set(entities, key);
+  }
+  return key;
+}
+
 /** A view's path, from the device id: environment names can repeat across
  * Dockhand instances. */
 const viewPath = (deviceId: string): string => `environment-${deviceId.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -215,7 +262,7 @@ export class DockhandDashboardStrategy extends HTMLElement {
   }
 
   static shouldRegenerate(_config: unknown, oldHass: HomeAssistant, newHass: HomeAssistant): boolean {
-    return environmentKey(oldHass) !== environmentKey(newHass);
+    return dashboardKey(oldHass) !== dashboardKey(newHass);
   }
 
   static async generate(config: Config, hass: HomeAssistant): Promise<Config> {
@@ -271,6 +318,7 @@ export class DockhandDashboardStrategy extends HTMLElement {
       show_icon_and_title: true,
       type: 'sections',
       max_columns: Math.max(1, sections.reduce<number>((n, s) => n + ((s.column_span as number | undefined) ?? 1), 0)),
+      ...badgesIfAny(versionBadges(hass, environments)),
       sections
     };
     const perEnvironment = environments.flatMap((env) => [
@@ -321,9 +369,19 @@ const detailBadges = (hass: HomeAssistant, deviceId: string, settings: DockhandD
  * whether it scans and which badges exist, so turning an entity on shows
  * without a reload. */
 const environmentPageKey = (hass: HomeAssistant, config: DockhandEnvironmentViewConfig): string =>
-  `${scanning(hass, config.device_id)}|${detailBadges(hass, config.device_id, config.settings)
+  `${scanning(hass, config.device_id)}|${pageBadges(hass, config)
     .map((b) => b.entity)
     .join(',')}`;
+
+/** An environment page's badges: its host details, after the Dockhand
+ * version when the page is the whole dashboard (a single environment, so
+ * no overview to show it). */
+const pageBadges = (hass: HomeAssistant, config: DockhandEnvironmentViewConfig): Config[] => [
+  ...(config.alone ? versionBadges(hass, [{ deviceId: config.device_id }]) : []),
+  ...detailBadges(hass, config.device_id, config.settings)
+];
+
+const badgesIfAny = (badges: Config[]): { badges?: Config[] } => (badges.length > 0 ? { badges } : {});
 
 /** One environment's cards in Home Assistant's sections, in the columns
  * the settings lay out, below badges for its host details. */
@@ -347,8 +405,7 @@ export class DockhandEnvironmentViewStrategy extends HTMLElement {
         });
       return cards.length > 0 ? [section(cards)] : [];
     });
-    const badges = detailBadges(hass, deviceId, settings);
-    return { type: 'sections', max_columns: Math.max(1, sections.length), ...(badges.length > 0 ? { badges } : {}), sections };
+    return { type: 'sections', max_columns: Math.max(1, sections.length), ...badgesIfAny(pageBadges(hass, config)), sections };
   }
 }
 

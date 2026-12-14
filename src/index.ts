@@ -23,12 +23,17 @@ import { DockhandSchedulesCard } from './dockhand-schedules-card/card';
 import { DockhandDashboardStrategy, DockhandDevicesViewStrategy, DockhandEnvironmentViewStrategy } from './dockhand-strategy/strategy';
 import { t } from './common/i18n-card';
 import { pageLanguageReady } from './common/i18n-loader';
+import { registerDockhandIcons } from './common/custom-icons';
 
 /** A multi-environment card limited to one environment, the way its
  * editor's solo action writes it. */
 function only(hass: HomeAssistant, envDeviceId: string): { exclude_device_ids: string[] } {
   return { exclude_device_ids: Object.values(hass.devices ?? {}).filter((d) => isEnvironmentDevice(d) && d.id !== envDeviceId).map((d) => d.id) };
 }
+
+// Before anything waits: badges and entities can ask for the icon as soon
+// as the page draws.
+registerDockhandIcons();
 
 // Defined once the page's language has loaded (or after a short wait), so
 // cards draw in it from the start rather than in English first.

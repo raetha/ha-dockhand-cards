@@ -49,10 +49,14 @@ export function getEnvironmentDevices(hass: HomeAssistant): EnvironmentDeviceOpt
  */
 export function getInstanceName(hass: HomeAssistant, device: DeviceRegistryEntry): string | null {
   const entry = device.config_entry_id;
-  const instance = entry
-    ? Object.values(hass.devices ?? {}).find((d) => d.identifiers.some(([domain, id]) => domain === DOCKHAND_DOMAIN && id === `${entry}_instance`))
-    : undefined;
+  const instance = entry ? getInstanceDevice(hass, entry) : undefined;
   return instance?.name_by_user || instance?.name || getInstanceLabel(device.configuration_url);
+}
+
+/** A config entry's Dockhand device (identifier `<entry_id>_instance`),
+ * which an older ha-dockhand doesn't have. */
+export function getInstanceDevice(hass: HomeAssistant, entryId: string): DeviceRegistryEntry | undefined {
+  return Object.values(hass.devices ?? {}).find((d) => d.identifiers.some(([domain, id]) => domain === DOCKHAND_DOMAIN && id === `${entryId}_instance`));
 }
 
 export function isEnvironmentDevice(device: DeviceRegistryEntry): boolean {

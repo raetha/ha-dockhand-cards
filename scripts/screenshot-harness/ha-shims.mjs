@@ -38,7 +38,18 @@ class HaIcon extends HTMLElement {
     this.style.justifyContent = 'center';
     this.style.width = size;
     this.style.height = size;
-    this.innerHTML = iconSvg(this.getAttribute('icon'), parseInt(size), 'currentColor');
+    const icon = this.getAttribute('icon') ?? '';
+    // Like Home Assistant, an unknown prefix comes from window.customIcons
+    // (the cards' own dockhand:logo).
+    const [prefix, name] = icon.split(':');
+    const custom = prefix !== 'mdi' && name ? window.customIcons?.[prefix] : undefined;
+    if (!custom) {
+      this.innerHTML = iconSvg(icon, parseInt(size), 'currentColor');
+      return;
+    }
+    custom.getIcon(name).then(({ path, viewBox }) => {
+      this.innerHTML = `<svg width="${parseInt(size)}" height="${parseInt(size)}" viewBox="${viewBox ?? '0 0 24 24'}" fill="currentColor"><path d="${path}"></path></svg>`;
+    });
   }
 }
 
