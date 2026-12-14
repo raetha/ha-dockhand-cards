@@ -291,8 +291,8 @@
       const el = document.createElement('div');
       el.className = 'dashboard-badge';
       el.innerHTML = '<ha-icon></ha-icon><span class="badge-text"><span class="badge-name"></span><span class="badge-state"></span></span>';
-      el.querySelector('ha-icon').setAttribute('icon', state.attributes.icon ?? '');
-      if (badge.show_name) el.querySelector('.badge-name').textContent = name;
+      el.querySelector('ha-icon').setAttribute('icon', badge.icon ?? state.attributes.icon ?? '');
+      if (badge.show_name) el.querySelector('.badge-name').textContent = badge.name ?? name;
       else el.querySelector('.badge-name').remove();
       el.querySelector('.badge-state').textContent = text;
       row.appendChild(el);

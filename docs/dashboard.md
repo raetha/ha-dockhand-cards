@@ -2,14 +2,14 @@
 
 A ready-made dashboard instead of building one card by card: in **Settings → Dashboards → Add dashboard**, pick **Dockhand** under Community dashboards. Home Assistant builds it from the [cards](../README.md#cards) each time it opens, so it keeps up by itself as environments, stacks and containers come and go in Dockhand.
 
-**The overview** shows your environments (in one column for one or two, two columns from three), with vulnerabilities across all environments, pending updates and schedules beside them. Each environment has a tab of its own beside **Overview**, so you can go from one to the next in a click.
+**The overview** has a badge with the Dockhand version (ha-dockhand 2.3 or later), one for each Dockhand when the dashboard covers several, and shows your environments (in one column for one or two, two columns from three), with vulnerabilities across all environments, pending updates and schedules beside them. Each environment has a tab of its own beside **Overview**, so you can go from one to the next in a click.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="images/dashboard-overview-light.png">
   <img src="images/dashboard-overview.png" alt="The Dockhand dashboard overview: four environments, vulnerabilities and updates across them, and schedules">
 </picture>
 
-**An environment's page** has all its cards, below badges for its host platform, uptime, Hawser agent version and Docker version (each once that entity is turned on in the integration's options, and chosen in the dashboard's settings). With a single environment, its page is the whole dashboard.
+**An environment's page** has all its cards, below badges for its host platform, uptime, Hawser agent version and Docker version (each once that entity is turned on in the integration's options, and chosen in the dashboard's settings). With a single environment, its page is the whole dashboard, and has the Dockhand version badge first.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="images/dashboard-environment-light.png">

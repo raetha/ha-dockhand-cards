@@ -616,6 +616,13 @@ export function buildMockHass() {
     states[e.state.entity_id] = e.state;
   }
 
+  // The Dockhand device itself, with its version (ha-dockhand 2.3+), the
+  // dashboard's overview badge.
+  addDevice(device('instance', ['instance'], 'Dockhand (dockhand.local)', { model: 'Dockhand', entry_type: 'service', configuration_url: DOCKHAND_URL }));
+  addEntity(
+    entity('sensor.dockhand_dockhand_local_version', 'instance', 'dockhand_version', '1.0.61', { friendly_name: 'Dockhand (dockhand.local) Version' }, { entity_category: 'diagnostic' })
+  );
+
   // Four fictional environments — one per Environment Card screenshot
   // mode, each with a different connection type and online status so the
   // set of screenshots shows real variety rather than the same fake data

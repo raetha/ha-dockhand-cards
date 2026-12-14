@@ -145,6 +145,12 @@ export const SCHEDULE_TRANSLATION_KEYS = {
 
 export type ScheduleTranslationKey = keyof typeof SCHEDULE_TRANSLATION_KEYS;
 
+/** On the Dockhand device itself (identifier `<entry_id>_instance`). */
+export const INSTANCE_TRANSLATION_KEYS = {
+  // ha-dockhand 2.3+.
+  dockhandVersion: 'dockhand_version'
+} as const;
+
 // Entities needed for each display mode. "compact" is a strict subset of
 // "standard", which is a strict subset of "detailed" (detailed additionally
 // needs per-container cpu/memory sensors on the Containers group device,
