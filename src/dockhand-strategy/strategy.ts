@@ -25,7 +25,6 @@ import {
 import { resolveIncludedOrdered } from '../common/environment-scope';
 import { resolveEnvironmentEntities } from '../common/entity-resolver';
 import { entitiesOnDevice } from '../common/registry-index';
-import { DOCKHAND_ICON } from '../common/custom-icons';
 import { loadEditor } from '../common/editor-loader';
 import { t, type CardTranslationKey } from '../common/i18n-card';
 import { DOCKHAND_DOMAIN, INSTANCE_TRANSLATION_KEYS, type EnvTranslationKey } from '../common/const';
@@ -148,7 +147,8 @@ function versionBadges(hass: HomeAssistant, environments: { deviceId: string }[]
       entitiesOnDevice(hass, device.id).find((e) => e.platform === DOCKHAND_DOMAIN && e.translation_key === INSTANCE_TRANSLATION_KEYS.dockhandVersion)?.entity_id;
     if (!device || !entity) return [];
     const named = entries.length > 1 ? { show_name: true, name: getInstanceName(hass, device) } : {};
-    return [{ type: 'entity', entity, icon: DOCKHAND_ICON, ...named }];
+    // The sensor's own icon: Dockhand's ship, or the user's choice.
+    return [{ type: 'entity', entity, ...named }];
   });
 }
 
