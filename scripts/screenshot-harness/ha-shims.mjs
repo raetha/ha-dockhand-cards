@@ -40,7 +40,7 @@ class HaIcon extends HTMLElement {
     this.style.height = size;
     const icon = this.getAttribute('icon') ?? '';
     // Like Home Assistant, an unknown prefix comes from window.customIcons
-    // (the cards' own dockhand:logo).
+    // (ha-dockhand's dockhand:logo, dockhand-icons.js).
     const [prefix, name] = icon.split(':');
     const custom = prefix !== 'mdi' && name ? window.customIcons?.[prefix] : undefined;
     if (!custom) {

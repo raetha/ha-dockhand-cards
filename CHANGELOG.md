@@ -12,8 +12,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Added
 
-- The dashboard's overview shows the Dockhand version as a badge, one for each Dockhand when it covers several; with a single environment, its page shows it. Needs ha-dockhand 2.3 or later, which adds the version sensor.
-- A Dockhand icon, `dockhand:logo`, drawn from Dockhand's own ship: the version badge uses it, and you can give it to any entity or card that takes an icon, as long as the cards are installed.
+- The dashboard's overview shows the Dockhand version as a badge, with Dockhand's ship, one for each Dockhand when it covers several; with a single environment, its page shows it. Needs ha-dockhand 2.3 or later, which adds the version sensor and the icon.
 
 ### Internal
 

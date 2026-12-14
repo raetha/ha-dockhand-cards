@@ -147,7 +147,7 @@ describe('Dockhand dashboard strategy', () => {
 
   it('shows the Dockhand version as a badge on the overview, one for each Dockhand, named when there are several', async () => {
     const hass = harnessHass();
-    const badge = { type: 'entity', entity: 'sensor.dockhand_dockhand_local_version', icon: 'dockhand:logo' };
+    const badge = { type: 'entity', entity: 'sensor.dockhand_dockhand_local_version' };
     const [overview] = await dashboard({}, hass);
     expect((overview as View & { badges?: Card[] }).badges).toEqual([badge]);
 
@@ -159,7 +159,7 @@ describe('Dockhand dashboard strategy', () => {
     const [both] = await dashboard({}, two);
     expect((both as View & { badges?: Card[] }).badges).toEqual([
       { ...badge, show_name: true, name: 'Dockhand (dockhand.local)' },
-      { type: 'entity', entity: 'sensor.lab_version', icon: 'dockhand:logo', show_name: true, name: 'Lab' }
+      { type: 'entity', entity: 'sensor.lab_version', show_name: true, name: 'Lab' }
     ]);
     // Limited to one Dockhand, just its own, unnamed.
     const [lab] = await dashboard({ config_entry_id: 'other', exclude_device_ids: ['env_4'] }, two);

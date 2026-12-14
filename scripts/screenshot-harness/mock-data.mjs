@@ -620,7 +620,7 @@ export function buildMockHass() {
   // dashboard's overview badge.
   addDevice(device('instance', ['instance'], 'Dockhand (dockhand.local)', { model: 'Dockhand', entry_type: 'service', configuration_url: DOCKHAND_URL }));
   addEntity(
-    entity('sensor.dockhand_dockhand_local_version', 'instance', 'dockhand_version', '1.0.61', { friendly_name: 'Dockhand (dockhand.local) Version' }, { entity_category: 'diagnostic' })
+    entity('sensor.dockhand_dockhand_local_version', 'instance', 'dockhand_version', '1.0.61', { friendly_name: 'Dockhand (dockhand.local) Version', icon: 'dockhand:logo' }, { entity_category: 'diagnostic' })
   );
 
   // Four fictional environments — one per Environment Card screenshot
