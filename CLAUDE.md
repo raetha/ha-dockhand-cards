@@ -22,6 +22,7 @@ Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 4, vitest) fo
 - Cards never call Dockhand's API: they only read `hass.states`, `hass.entities` and `hass.devices`. Entities resolve by `platform: "dockhand"` + `translation_key`, scoped to a device; devices are found by identifier patterns that must match ha-dockhand's `helpers.py` exactly (`env_<id>`, `container_<env_id>_<name>`, `stack_<env_id>_<name>`).
 - `translation_key` is a cross-repo contract (`src/common/const.ts`): renaming one in ha-dockhand breaks the cards silently; adding one is free.
 - Every Dockhand instance numbers its first environment `1`, so a bare env_id never identifies an environment: device lookups must also require the same config entry (`sameConfigEntry` in `src/common/device-utils.ts`, §19). Label an *instance* by its devices' `configuration_url` host (`getInstanceLabel()`, §20).
+- A contributed translation's existing strings are never machine-retranslated; only new or substantially reworded ones are (`docs/development.md` → "Translations" records contributions).
 - "Would show more with X enabled" hints belong in the visual editor, not the live card, except when a core sensor or device is missing entirely (`.core-message`).
 - Colors: HA's theme colors unchanged, Dockhand's meaning mapped onto them, every color a CSS custom property listed in `docs/styling.md` (`docs/development.md` → "Accessibility and colors").
 - Don't bump `typescript` to 7.x until typescript-eslint supports it (typescript-eslint#10940); Dependabot ignores it until then.

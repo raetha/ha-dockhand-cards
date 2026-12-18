@@ -82,6 +82,11 @@ Home Assistant's translation system only covers backend strings (an integration'
 - **State words** (`running`, `healthy`, `synced`, schedule types, event actions…) go through `stateLabel()` in `src/common/state-label.ts`. Pass the entity when the word is its state, so Home Assistant's own translation from ha-dockhand is used when there is one.
 - **Numbers, sizes, percentages and times** go through `src/common/format.ts`.
 - **Add a new string to every locale in the same pass.** `src/common/i18n.test.ts` fails on a missing or empty string, or a `{placeholder}` that doesn't match English.
+- **A contributed language or correction is theirs:** never regenerate or "improve" its existing strings by machine; machine-translate only what's new (a new key, or English reworded enough that the old translation no longer fits), and say which contributed languages got such strings in the pull request and changelog. ha-dockhand's `docs/development.md` → "Contributed translations" works the same way. Record each contribution here:
+
+  | Code | Language | From | Notes |
+  |---|---|---|---|
+  | | | | None yet: every language here is machine-translated |
 
 ## Accessibility and colors
 
