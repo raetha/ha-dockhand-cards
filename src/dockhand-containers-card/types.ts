@@ -1,6 +1,7 @@
 import type { LovelaceCardConfig } from 'custom-card-helpers';
 import type { EntityNameItem } from '../common/ha-types';
 import type { FiltersConfig } from '../common/filters';
+import type { ListLayout } from '../common/chips';
 
 /** Each is an independently-toggleable piece of the per-row display —
  * status icon/name always show (they're the row's identity, not
@@ -38,6 +39,13 @@ export interface DockhandContainersCardConfig extends LovelaceCardConfig {
    * see common/card-name.ts. */
   name?: string | EntityNameItem | EntityNameItem[];
   show_settings_link?: boolean;
+  /** `rows` (the default): a row each, with its details. `chips`: a small
+   * pill each, as many to a line as fit (common/chips.ts), with no row
+   * details; grouping, sorting and filters work the same. */
+  layout?: ListLayout;
+  /** Chips' status icons; on unless false, so a state isn't told by color
+   * alone. */
+  show_chip_icons?: boolean;
   visible_badges?: ContainersCardBadge[];
   group_by?: ContainersGroupBy;
   sort_by?: ContainersSortBy;

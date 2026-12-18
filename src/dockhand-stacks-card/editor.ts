@@ -50,6 +50,19 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
   private _rootSchema(): HaFormSchema[] {
     return [
       {
+        name: 'layout',
+        default: 'rows',
+        selector: {
+          select: {
+            mode: 'dropdown',
+            options: [
+              { value: 'rows', label: t(this._hass, 'layout_rows') },
+              { value: 'chips', label: t(this._hass, 'layout_chips') }
+            ]
+          }
+        }
+      },
+      {
         name: 'group_by',
         default: this.cardIsEmbedded ? 'none' : 'environment',
         selector: {
@@ -94,13 +107,19 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
         schema: [
           ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId, [{ type: 'device' }])]),
           { name: 'show_settings_link', default: true, selector: { boolean: {} } },
-          {
-            name: 'visible_badges',
-            type: 'multi_select',
-            options: Object.fromEntries(
-              STACKS_BADGE_ORDER.filter((badge) => !(this.cardIsEmbedded && badge === 'environment')).map((badge) => [badge, t(this._hass, `badge_${badge}`)])
-            )
-          }
+          // Chips show no row details, so their choice goes; whether the
+          // chips show status icons takes its place.
+          ...(this._config?.layout === 'chips'
+            ? [{ name: 'show_chip_icons', default: true, selector: { boolean: {} } }]
+            : [
+                {
+                  name: 'visible_badges',
+                  type: 'multi_select' as const,
+                  options: Object.fromEntries(
+                    STACKS_BADGE_ORDER.filter((badge) => !(this.cardIsEmbedded && badge === 'environment')).map((badge) => [badge, t(this._hass, `badge_${badge}`)])
+                  )
+                }
+              ])
         ]
       }
     ];
@@ -174,6 +193,10 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
         return t(this._hass, 'show_settings_link');
       case 'visible_badges':
         return t(this._hass, 'visible_badges_label');
+      case 'layout':
+        return t(this._hass, 'layout_label');
+      case 'show_chip_icons':
+        return t(this._hass, 'show_chip_icons');
       case 'group_by':
         return t(this._hass, 'group_by_label');
       case 'sort_by':
