@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+/** The Stacks and Containers cards' `layout: chips` (#139), against the
+ * screenshot harness's mock data. */
+import { describe, it, expect } from 'vitest';
+import './render.dom.test-elements';
+import { deep, harnessHass, mount, rendered, type Lit } from './common/mount.test-helpers';
+
+const chips = (el: Lit): HTMLElement[] => [...el.shadowRoot!.querySelectorAll<HTMLElement>('.chip')];
+const chipNamed = (el: Lit, name: string): HTMLElement => chips(el).find((c) => c.querySelector('.chip-name')?.textContent === name)!;
+const iconOf = (chip: HTMLElement): string | null => chip.querySelector('ha-icon')?.getAttribute('icon') ?? null;
+
+describe('Containers card chips', () => {
+  it('shows a chip for each container instead of rows, with no row details', async () => {
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips' }, harnessHass());
+    expect(chips(el).length).toBeGreaterThan(3);
+    expect(el.shadowRoot!.querySelector('.row')).toBeNull();
+    expect(el.shadowRoot!.querySelector('.cell')).toBeNull();
+  });
+
+  it('shows health while a container runs with a healthcheck, its state otherwise', async () => {
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips' }, harnessHass());
+    const postgres = chipNamed(el, 'postgres'); // running, healthy
+    expect(postgres.classList).toContain('ok');
+    expect(iconOf(postgres)).toBe('mdi:heart');
+    const traefik = chipNamed(el, 'traefik'); // running, no healthcheck
+    expect(traefik.classList).toContain('ok');
+    expect(iconOf(traefik)).toBe('mdi:play-circle');
+    const backup = chipNamed(el, 'backup'); // exited
+    expect(backup.classList).toContain('error');
+    expect(iconOf(backup)).toBe('mdi:stop-circle');
+    // The row's details are in the tooltip and the accessible name.
+    const label = postgres.getAttribute('aria-label')!;
+    expect(label.startsWith('postgres · ')).toBe(true);
+    // Several environments here, so each chip says which.
+    expect(label.split(' · ')[2]).toMatch(/^(Nebula|Orion|Aurora|Vega)$/);
+    expect(label).toMatch(/CPU \d+ ?%/);
+    expect(postgres.title).toBe(label);
+  });
+
+  it('hides the status icons only when asked', async () => {
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips', show_chip_icons: false }, harnessHass());
+    expect(chips(el).length).toBeGreaterThan(0);
+    expect(el.shadowRoot!.querySelector('.chip ha-icon')).toBeNull();
+  });
+
+  it('opens the container on a tap or Enter, and keeps grouping', async () => {
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips', group_by: 'status' }, harnessHass());
+    expect(el.shadowRoot!.querySelectorAll('.group-header').length).toBeGreaterThan(1);
+    const opened: string[] = [];
+    el.addEventListener('hass-more-info', (e) => opened.push((e as CustomEvent<{ entityId: string }>).detail.entityId));
+    const chip = chipNamed(el, 'postgres');
+    chip.click();
+    chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(opened).toHaveLength(2);
+    expect(opened[0]).toMatch(/^sensor\..*postgres/);
+  });
+});
+
+describe('Stacks card chips', () => {
+  it('shows a chip for each stack in its status color and icon', async () => {
+    const el = await mount<Lit>('dockhand-stacks-card', { layout: 'chips' }, harnessHass());
+    expect(chips(el).length).toBeGreaterThan(1);
+    expect(el.shadowRoot!.querySelector('.row')).toBeNull();
+    for (const chip of chips(el)) {
+      expect(['ok', 'warn', 'error', 'info', 'neutral'].some((c) => chip.classList.contains(c))).toBe(true);
+      expect(iconOf(chip)).toMatch(/^mdi:/);
+    }
+  });
+});
+
+describe('Chips in the editors and the Overview', () => {
+  for (const card of ['containers', 'stacks']) {
+    it(`${card}: chips swap the row details for the chip icons choice`, async () => {
+      const fields = async (config: Record<string, unknown>): Promise<string[]> => {
+        const el = await mount<Lit>(`dockhand-${card}-card-editor`, config, harnessHass());
+        await rendered(el);
+        return deep(el, 'ha-form').flatMap((f) => JSON.stringify((f as unknown as { schema: unknown }).schema).match(/"name":"[a-z_]+"/g) ?? []);
+      };
+      const rows = await fields({});
+      expect(rows).toContain('"name":"layout"');
+      expect(rows).toContain('"name":"visible_badges"');
+      expect(rows).not.toContain('"name":"show_chip_icons"');
+      const chipped = await fields({ layout: 'chips' });
+      expect(chipped).toContain('"name":"show_chip_icons"');
+      expect(chipped).not.toContain('"name":"visible_badges"');
+    });
+  }
+
+  it('passes the Overview’s containers_layout to its Containers card', async () => {
+    const el = await mount<Lit>('dockhand-overview-card', { show_containers: true, containers_layout: 'chips' }, harnessHass());
+    expect(deep(el, '.chip').length).toBeGreaterThan(0);
+  });
+});

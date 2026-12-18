@@ -26,6 +26,7 @@ import { cell, renderAlignedList, shownColumns } from '../common/aligned-list';
 import { cardStyles } from './styles';
 import { CONTAINER_VULNERABILITY_KEYS, SEVERITIES, compareVulnerabilities, containerVulnerabilities, findings, worstSeverity, type ContainerVulnerabilities } from '../common/container-vulnerabilities';
 import { RowFitController } from '../common/row-fit';
+import { renderChips, type Chip, type ChipLook } from '../common/chips';
 
 // Attention-first ordering for sort_by/group_by: 'status' — matching
 // every other card's own status-priority convention.
@@ -309,7 +310,9 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
             ? html`<div class="card-message">${t(this._hass, 'msg_no_containers_yet')}</div>`
             : shown.length === 0
               ? html`<div class="card-message">${t(this._hass, 'msg_no_filter_matches')}</div>`
-              : this._renderList(groups)}
+              : this._config.layout === 'chips'
+                ? this._renderChipGroups(groups, envDevices.length > 1)
+                : this._renderList(groups)}
           ${renderFilteredNote(this._hass, hidden, this._config.show_filtered_count)}
         </div>
       </ha-card>
@@ -357,6 +360,49 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
         `
       )
     );
+  }
+
+  /** layout: chips — each group's containers as chips under its header. */
+  private _renderChipGroups(groups: ReturnType<typeof groupContainerRows>, multiEnvironment: boolean): TemplateResult {
+    const showIcons = this._config?.show_chip_icons !== false;
+    return html`${groups.map(
+      (group, i) => html`
+        ${i > 0 ? html`<div class="divider"></div>` : nothing}
+        ${group.label !== null ? html`<div class="group-header">${group.label}</div>` : nothing}
+        ${renderChips(
+          group.rows.map((r) => this._chip(r, multiEnvironment)),
+          showIcons
+        )}
+      `
+    )}`;
+  }
+
+  /** A container's chip: its health while it runs and has a healthcheck,
+   * since that's the closer look at whether it's working; otherwise its
+   * state. The row's details go in the tooltip. */
+  private _chip(row: ContainerRow, multiEnvironment: boolean): Chip {
+    const found = row.found;
+    const st = found.state!.state.state;
+    const health = found.health?.state.state;
+    const checked = st === 'running' && (health === 'healthy' || health === 'unhealthy' || health === 'starting');
+    const look: ChipLook = checked
+      ? { icon: HEALTH_ICON[health] ?? 'mdi:heart-outline', cls: (HEALTH_STATUS_CLASS[health] ?? 'neutral') as ChipLook['cls'] }
+      : (CONTAINER_STATE[st] ?? UNKNOWN_CONTAINER_STATE);
+    const cpu = numericState(found.cpuPercent?.state.state);
+    const mem = numericState(found.memoryPercent?.state.state);
+    const findingsCount = row.vulnerabilities ? findings(row.vulnerabilities) : 0;
+    const details = [
+      stateLabel(this._hass, 'container_state', st, found.state!.state),
+      ...(health && health !== 'none' && found.health ? [stateLabel(this._hass, 'health', health, found.health.state)] : []),
+      ...(row.updateStatus ? [t(this._hass, 'update_available')] : []),
+      ...(findingsCount > 0 ? [`${t(this._hass, 'name_vulnerabilities')} ${findingsCount}`] : []),
+      ...(cpu !== undefined ? [`${t(this._hass, 'label_cpu')} ${formatPercent(cpu, this._hass, 0)}`] : []),
+      ...(mem !== undefined ? [`${t(this._hass, 'label_memory')} ${formatPercent(mem, this._hass, 0)}`] : [])
+    ];
+    // Same-named items in different environments would look alike.
+    if (multiEnvironment) details.splice(1, 0, row.environment);
+    const id = found.state!.entityId;
+    return { name: row.name, look, details, onOpen: () => this._moreInfo(id) };
   }
 
   /** Its findings in the colour of the most severe, each severity's count

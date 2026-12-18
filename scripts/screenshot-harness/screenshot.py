@@ -17,6 +17,8 @@ CARDS = [
     ("dockhand-container-card", {"device_id": "container_1_web"}, "container.png", 420, 320),
     ("dockhand-stacks-card", {"exclude_device_ids": ["env_2", "env_3", "env_4"]}, "stacks-list.png", 420, 220),
     ("dockhand-containers-card", {"exclude_device_ids": ["env_2", "env_3", "env_4"]}, "containers-list.png", 420, 320),
+    ("dockhand-containers-card", {"layout": "chips", "exclude_device_ids": ["env_2", "env_3", "env_4"]}, "containers-chips.png", 420, 120),
+    ("dockhand-stacks-card", {"layout": "chips", "exclude_device_ids": ["env_2", "env_3", "env_4"]}, "stacks-chips.png", 420, 100),
     (
         "dockhand-containers-card",
         {"exclude_device_ids": ["env_2", "env_3", "env_4"], "visible_badges": ["vulnerabilities", "health", "updates"], "sort_by": "vulnerabilities", "group_by": "none"},

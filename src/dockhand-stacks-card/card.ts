@@ -22,6 +22,7 @@ import { renderTagPills, stackTags } from '../common/tag-pills';
 import { cell, renderAlignedList, shownColumns } from '../common/aligned-list';
 import { cardStyles } from './styles';
 import { RowFitController } from '../common/row-fit';
+import { renderChips, type Chip } from '../common/chips';
 
 // Matches Dockhand's own stackStatusTypes color list (src/routes/stacks/+page.svelte).
 const STATUS_ICON: Record<string, { icon: string; cls: 'ok' | 'warn' | 'error' | 'neutral' }> = {
@@ -330,7 +331,9 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
             ? html`<div class="card-message">${t(this._hass, 'msg_no_stacks_yet')}</div>`
             : shown.length === 0
               ? html`<div class="card-message">${t(this._hass, 'msg_no_filter_matches')}</div>`
-              : this._renderList(groups)}
+              : this._config.layout === 'chips'
+                ? this._renderChipGroups(groups, envDevices.length > 1)
+                : this._renderList(groups)}
           ${renderFilteredNote(this._hass, hidden, this._config.show_filtered_count)}
         </div>
       </ha-card>
@@ -375,6 +378,43 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
         `
       )
     );
+  }
+
+  /** layout: chips — each group's stacks as chips under its header. */
+  private _renderChipGroups(groups: { label: string | null; rows: StackRow[] }[], multiEnvironment: boolean): TemplateResult {
+    const showIcons = this._config?.show_chip_icons !== false;
+    return html`${groups.map(
+      (group, i) => html`
+        ${i > 0 ? html`<div class="divider"></div>` : nothing}
+        ${group.label !== null ? html`<div class="group-header">${group.label}</div>` : nothing}
+        ${renderChips(
+          group.rows.map((r) => this._chip(r, multiEnvironment)),
+          showIcons
+        )}
+      `
+    )}`;
+  }
+
+  /** A stack's chip: its status's icon and color, as on its row, with the
+   * row's details in the tooltip. */
+  private _chip(row: StackRow, multiEnvironment: boolean): Chip {
+    const found = row.found;
+    const status = found.status!.state.state;
+    const containers = found.containersInStack?.state.state;
+    const updates = numericState(found.pendingUpdates?.state.state);
+    const cpu = numericState(found.cpuPercent?.state.state);
+    const mem = stackMemory(row);
+    const details = [
+      stateLabel(this._hass, 'stack_status', status, found.status!.state),
+      ...(containers !== undefined ? [`${t(this._hass, 'label_containers')} ${containers}`] : []),
+      ...(found.updatesAvailable?.state.state === 'on' ? [updates !== undefined ? `${t(this._hass, 'update_available')} (${updates})` : t(this._hass, 'update_available')] : []),
+      ...(cpu !== undefined ? [`${t(this._hass, 'label_cpu')} ${formatPercent(cpu, this._hass, 0)}`] : []),
+      ...(mem !== undefined ? [`${t(this._hass, 'label_memory')} ${formatBytes(mem, this._hass, 0)}`] : [])
+    ];
+    // Same-named items in different environments would look alike.
+    if (multiEnvironment) details.splice(1, 0, row.environment);
+    const id = found.status!.entityId;
+    return { name: row.name, look: STATUS_ICON[status] ?? { icon: 'mdi:help-circle', cls: 'neutral' }, details, onOpen: () => this._moreInfo(id) };
   }
 
   private _renderRow(row: StackRow, columns: ColumnKey[]): TemplateResult {
