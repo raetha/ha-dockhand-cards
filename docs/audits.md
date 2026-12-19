@@ -15,6 +15,21 @@ Quality, security and housekeeping reviews of the cards, their tooling and CI. R
 9. **Leftovers:** finished experiments, backward compatibility nobody needs (see `docs/backlog.md`'s 2.0.0 items), unused code, stale comments and docs (`CLAUDE.md`, `docs/development.md`, the README).
 10. **Record it:** a dated section below, and changelog lines for anything users notice.
 
+## 2026-12-19: final review for 2.3.0
+
+Every checklist step, with ha-dockhand reviewed alongside (its own `docs/audits.md`).
+
+- Open pull requests: none. Every action pin matches its tag and is the latest release. Taken: @rollup/plugin-node-resolve 16.1.0, @rollup/plugin-terser 1.1.0, typescript-eslint 8.76.0, ESLint 10.17.0, jsdom 31.3.0, home-assistant-js-websocket 9.11.0; the built bundle is byte-for-byte the same. Held: TypeScript 7 (typescript-eslint 8.76 still allows up to 6.0) and, new, Rollup 5 (`@lit-labs/rollup-plugin-minify-html-literals` 0.2.0 allows only up to 4); both are Dependabot ignores with the reason, and in `CLAUDE.md`.
+- Security: `npm audit` on what ships: nothing. Build tooling: css-what's advisories reach us only through the HTML-minifying plugin's svgo, which needs css-what 7, so they wait for svgo; it only ever reads our own source. CodeQL 2.27.7 (JavaScript, Actions): no findings. The cards still read only Home Assistant's state; no raw HTML.
+- Tests, build, a11y: `npm run verify` and `a11y.py` (both themes) pass.
+- Quality bar (`docs/quality.md`): still true, the chips included (Enter and Space open, as rows do). `docs/styling.md` now lists the chips' classes for card_mod, and lost a line of history.
+- Tests and tooling: the harness's mock data has its own containers per environment and the Version sensor, shaped like ha-dockhand's; icon lists refreshed. Found: ha-dockhand reports a `removing` container state the cards had no look for (a question mark) and the state filter couldn't pick; both fixed, with a test listing the states.
+- Performance (`bench.py`, 389 devices, 10,045 entities): every card updates in 0.3–6 ms on an unrelated state change; the bundle is 189 KB (49 KB gzipped), up from 181 KB with chips and the version badge.
+- Upstream: nothing in Home Assistant's frontend or Dockhand since 2026-12-12 changes what the cards read. Home Assistant's name picker no longer reads `default_name`, which is why the editors now set the Name field's value themselves (fixed this cycle).
+- Documentation: the changelog has its summary, and its lines say what changed for people installing the cards. Screenshots are current in both themes.
+- Leftovers and refactoring: nothing found to remove; no structural change proposed.
+- `repo-workflow`: unchanged since 2026-12-01; the contributor-credit rule is in `CLAUDE.md` and `docs/development.md`.
+
 ## 2026-12-01: final review for 2.2.0
 
 - Open pull requests: none (this cycle's Dependabot updates went in through #126 and #127). Every action pin matches its tag and is the latest release. Taken now: Rollup 4.69.2, globals 17.15.0, and cross-spawn and terser past their advisories (`npm audit fix`); the built cards are byte-for-byte unchanged. TypeScript 7 still held (typescript-eslint still wants TypeScript below 6.1).
