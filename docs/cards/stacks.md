@@ -10,8 +10,6 @@ name: null # optional — Composed or Custom, same as every other card's Name fi
 show_settings_link: true # link to view stacks in Dockhand
 layout: rows # rows | chips (a small pill each, as many to a line as fit)
 show_chip_icons: true # chips only: each chip's status icon
-layout: rows # rows | chips (a small pill each, as many to a line as fit)
-show_chip_icons: true # chips only: each chip's status icon
 visible_badges: [container_count, updates, type, tags] # per-row details; add `cpu` and `memory` for CPU and memory in use, `environment` for an environment pill, `controls` for the Stack card's buttons
 group_by: environment # none | environment | status | type
 sort_by: name # name | status | containers | cpu | memory (most first)

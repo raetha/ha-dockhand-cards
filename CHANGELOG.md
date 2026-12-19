@@ -21,6 +21,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Internal
 
+- The screenshot harness gives each environment containers and stacks of its own, so multi-environment screenshots don't repeat names, and Aurora's cover every container state, health status and stack status; the chips screenshots show Aurora.
 - The README links its own files relatively, so the Marketplace shows them from the version you're looking at (a test build included), not only once they reach `main`.
 - The README shows Dockhand's own SVG logo, which stays sharp at any size.
 - Development dependencies updated: Rollup 4.71.1, @rollup/plugin-replace 6.1.0, @rollup/plugin-typescript 12.4.0, typescript-eslint 8.75.0, jsdom 31.2.0, actions/setup-node 7.2.0, and minimatch past its advisory (11.0.11); the built cards are byte-for-byte unchanged by those.

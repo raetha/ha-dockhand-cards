@@ -89,9 +89,107 @@ const SYNC_ERROR = 'Merge conflict in docker-compose.yml — manual resolution r
  * optional extras — letting the four Environment Card screenshots (one
  * per mode) each show a genuinely different environment rather than the
  * same fake data four times over. */
+// Each environment's containers and stacks, with names of their own so a
+// card spanning several never shows the same name twice. Nebula is the one
+// most screenshots show; Aurora has a container in every state Docker
+// reports (and each health status) and a stack in every status Dockhand
+// reports, for the chips screenshots; Orion is offline; Vega is a media
+// server.
+//
+// An installable update is either a generic "Update available" (no
+// digest details) or a short image-digest hash pair — Dockhand can't
+// offer "1.4.2" -> "1.5.0" for the tag a container is pinned to. A
+// newer version tag (`newer`) is separate: it needs the pinned tag
+// changed, and can appear alongside an installable update or alone
+// (update: 'tag'). update: 'pinned' is a digest-pinned image whose tag
+// moved on, update: 'held' an update waiting out the minimum image age
+// (both on, with nothing to install).
+const NEBULA = {
+  containers: [
+    {
+      name: 'web',
+      state: 'running',
+      health: 'healthy',
+      cpu: 4.2,
+      mem: 8.1,
+      memLimit: 512,
+      update: 'hash',
+      image: 'nginx:1.25',
+      netRx: 184320,
+      netTx: 92160,
+      blkRead: 15728640,
+      blkWrite: 4194304,
+      vulns: [0, 0, 2, 1]
+    },
+    { name: 'postgres', state: 'running', health: 'healthy', cpu: 6.1, mem: 12.4, memLimit: 1024, update: 'tag', newer: '17.6', newerBump: 'major', newerCount: 7, image: 'postgres:16', vulns: [0, 2, 1, 0] },
+    { name: 'redis', state: 'running', health: 'healthy', cpu: 1.1, mem: 3.2, memLimit: 256, update: 'held', heldHours: 9, image: 'redis:7.2', vulns: [0, 0, 0, 0] },
+    { name: 'traefik', state: 'running', health: null, cpu: 0.4, mem: 1.8, memLimit: 256, update: 'generic', newer: 'v3.5', newerBump: 'minor', newerCount: 4, image: 'traefik:v3.1', vulns: [0, 0, 1, 0] },
+    {
+      name: 'worker',
+      state: 'running',
+      health: 'unhealthy',
+      cpu: 0.2,
+      mem: 2.6,
+      memLimit: 512,
+      update: 'pinned',
+      image: 'ghcr.io/nebula/worker:latest@sha256:5c1d9e0f7a2b'
+    },
+    { name: 'backup', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 256, update: 'none', exitCode: 1, image: 'restic/restic:0.17', netRx: 0, netTx: 0, blkRead: 0, blkWrite: 0 }
+  ],
+  stacks: [
+    { name: 'core', status: 'running', containerCount: 3, type: 'git', containerNames: ['traefik', 'web', 'worker'], git: true, syncStatus: 'pending', syncError: true, lastSyncHoursAgo: 3, lastCommit: 'a3f29e17c8b4' },
+    { name: 'monitoring', status: 'partial', containerCount: 2, type: 'internal', containerNames: ['postgres', 'redis'] }
+  ]
+};
+
+const AURORA = {
+  containers: [
+    { name: 'mosquitto', state: 'running', health: null, cpu: 0.3, mem: 0.9, memLimit: 128, update: 'none', image: 'eclipse-mosquitto:2.0', vulns: [0, 0, 0, 1] },
+    { name: 'zigbee2mqtt', state: 'running', health: 'starting', cpu: 2.4, mem: 5.6, memLimit: 512, update: 'hash', image: 'koenkk/zigbee2mqtt:2.6', vulns: [0, 1, 0, 0] },
+    { name: 'esphome', state: 'running', health: 'unhealthy', cpu: 0.8, mem: 4.1, memLimit: 1024, update: 'none', image: 'esphome/esphome:2026.11', vulns: [0, 0, 1, 0] },
+    { name: 'nodered', state: 'running', health: 'healthy', cpu: 1.6, mem: 7.3, memLimit: 512, update: 'none', image: 'nodered/node-red:4.1', vulns: [0, 0, 2, 0] },
+    { name: 'nightly-sync', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 256, update: 'none', exitCode: 0, image: 'rclone/rclone:1.71' },
+    { name: 'grafana', state: 'paused', health: null, cpu: 0, mem: 0, memLimit: 512, update: 'none', image: 'grafana/grafana:12.3' },
+    { name: 'influxdb', state: 'restarting', health: null, cpu: 0, mem: 0, memLimit: 1024, update: 'generic', image: 'influxdb:2.7' },
+    { name: 'db-migrate', state: 'created', health: null, cpu: 0, mem: 0, memLimit: 256, update: 'none', image: 'ghcr.io/aurora/db-migrate:1.4' },
+    { name: 'old-exporter', state: 'dead', health: null, cpu: 0, mem: 0, memLimit: 128, update: 'none', image: 'prom/node-exporter:1.6' }
+  ],
+  stacks: [
+    { name: 'smarthome', status: 'running', containerCount: 3, type: 'internal', containerNames: ['mosquitto', 'zigbee2mqtt', 'esphome'] },
+    { name: 'automation', status: 'partial', containerCount: 2, type: 'internal', containerNames: ['nodered', 'nightly-sync'] },
+    { name: 'metrics', status: 'restarting', containerCount: 2, type: 'internal', containerNames: ['grafana', 'influxdb'] },
+    { name: 'tools', status: 'created', containerCount: 1, type: 'internal', containerNames: ['db-migrate'] },
+    { name: 'legacy', status: 'stopped', containerCount: 1, type: 'internal', containerNames: ['old-exporter'] }
+  ]
+};
+
+const ORION = {
+  containers: [
+    { name: 'gitea', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 1024, update: 'none', image: 'gitea/gitea:1.25' },
+    { name: 'act-runner', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 2048, update: 'none', image: 'gitea/act_runner:0.2' },
+    { name: 'caddy', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 256, update: 'none', image: 'caddy:2.10' }
+  ],
+  stacks: [{ name: 'forge', status: 'stopped', containerCount: 2, type: 'internal', containerNames: ['gitea', 'act-runner'] }]
+};
+
+const VEGA = {
+  containers: [
+    { name: 'jellyfin', state: 'running', health: 'healthy', cpu: 12.8, mem: 21.5, memLimit: 4096, update: 'hash', image: 'jellyfin/jellyfin:10.11', vulns: [0, 1, 3, 2] },
+    { name: 'sonarr', state: 'running', health: 'unhealthy', cpu: 1.9, mem: 6.2, memLimit: 1024, update: 'none', image: 'linuxserver/sonarr:4.0', vulns: [0, 0, 1, 1] },
+    { name: 'radarr', state: 'running', health: 'healthy', cpu: 1.4, mem: 5.8, memLimit: 1024, update: 'none', image: 'linuxserver/radarr:5.28', vulns: [0, 0, 1, 1] },
+    { name: 'qbittorrent', state: 'running', health: null, cpu: 3.3, mem: 9.7, memLimit: 2048, update: 'generic', image: 'linuxserver/qbittorrent:5.1', vulns: [0, 0, 0, 0] },
+    { name: 'prowlarr', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 512, update: 'none', exitCode: 137, image: 'linuxserver/prowlarr:2.1' }
+  ],
+  stacks: [
+    { name: 'media', status: 'running', containerCount: 1, type: 'internal', containerNames: ['jellyfin'] },
+    { name: 'arr', status: 'partial', containerCount: 4, type: 'internal', containerNames: ['sonarr', 'radarr', 'qbittorrent', 'prowlarr'] }
+  ]
+};
+
 function buildEnvironment(addDevice, addEntity, opts) {
   const { envId, name, slug, connectionType, online, hostPort, showStatusIcons, labels, autoUpdate, updateChecks } = opts;
   const envDeviceId = `env_${envId}`;
+  const { containers, stacks } = opts.data;
 
   addDevice(
     device(envDeviceId, [`env_${envId}`], name, {
@@ -142,13 +240,11 @@ function buildEnvironment(addDevice, addEntity, opts) {
       unit_of_measurement: '%',
       cpu_count: 8,
       top_containers: online
-        ? [
-            { name: 'postgres', cpu_percent: 6.1, memory_percent: 12.4 },
-            { name: 'web', cpu_percent: 4.2, memory_percent: 8.1 },
-            { name: 'redis', cpu_percent: 1.1, memory_percent: 3.2 },
-            { name: 'traefik', cpu_percent: 0.4, memory_percent: 1.8 },
-            { name: 'worker', cpu_percent: 0.2, memory_percent: 2.6 }
-          ]
+        ? containers
+            .filter((c) => c.state === 'running')
+            .sort((a, b) => b.cpu - a.cpu)
+            .slice(0, 5)
+            .map((c) => ({ name: c.name, cpu_percent: c.cpu, memory_percent: c.mem }))
         : []
     })
   );
@@ -168,9 +264,9 @@ function buildEnvironment(addDevice, addEntity, opts) {
     entity(`sensor.${slug}_activity_events`, envDeviceId, 'activity_events', online ? '3' : '0', {
       recent_events: online
         ? [
-            { container_name: 'web', action: 'health_status: healthy', timestamp: new Date(Date.now() - 3600e3).toISOString() },
-            { container_name: 'worker', action: 'restart', timestamp: new Date(Date.now() - 7200e3).toISOString() },
-            { container_name: 'postgres', action: 'health_status: healthy', timestamp: new Date(Date.now() - 86400e3).toISOString() }
+            { container_name: containers[0].name, action: 'health_status: healthy', timestamp: new Date(Date.now() - 3600e3).toISOString() },
+            { container_name: containers[1].name, action: 'restart', timestamp: new Date(Date.now() - 7200e3).toISOString() },
+            { container_name: containers[2].name, action: 'health_status: healthy', timestamp: new Date(Date.now() - 86400e3).toISOString() }
           ]
         : []
     })
@@ -185,52 +281,15 @@ function buildEnvironment(addDevice, addEntity, opts) {
   mibSensor('disk_usage_containers', 419430400);
   mibSensor('disk_usage_volumes', 6979321856);
   mibSensor('disk_usage_build_cache', 1191182336);
-  addEntity(entity(`sensor.${slug}_vulnerabilities`, envDeviceId, 'vulnerabilities', '7'));
-  for (const [key, value] of Object.entries({ critical: 0, high: 2, medium: 4, low: 1 })) valueSensor(`vulnerabilities_${key}`, value);
+  // The environment's counts are its containers' added up.
+  const vulnTotals = [0, 1, 2, 3].map((i) => containers.reduce((total, c) => total + (c.vulns?.[i] ?? 0), 0));
+  addEntity(entity(`sensor.${slug}_vulnerabilities`, envDeviceId, 'vulnerabilities', String(vulnTotals.reduce((a, b) => a + b, 0))));
+  ['critical', 'high', 'medium', 'low'].forEach((key, i) => valueSensor(`vulnerabilities_${key}`, vulnTotals[i]));
   valueSensor('images_scanned', 24);
   addEntity(entity(`button.${slug}_env_bulk_update`, envDeviceId, 'env_bulk_update', 'unknown'));
   addEntity(entity(`button.${slug}_check_updates`, envDeviceId, 'check_updates', 'unknown'));
 
   // ── Containers ─────────────────────────────────────────────────────
-  // An installable update is either a generic "Update available" (no
-  // digest details) or a short image-digest hash pair — Dockhand can't
-  // offer "1.4.2" -> "1.5.0" for the tag a container is pinned to. A
-  // newer version tag (`newer`) is separate: it needs the pinned tag
-  // changed, and can appear alongside an installable update or alone
-  // (update: 'tag'). update: 'pinned' is a digest-pinned image whose tag
-  // moved on, update: 'held' an update waiting out the minimum image age
-  // (both on, with nothing to install).
-  const containers = [
-    {
-      name: 'web',
-      state: 'running',
-      health: 'healthy',
-      cpu: 4.2,
-      mem: 8.1,
-      memLimit: 512,
-      update: 'hash',
-      image: 'nginx:1.25',
-      netRx: 184320,
-      netTx: 92160,
-      blkRead: 15728640,
-      blkWrite: 4194304,
-      vulns: [0, 0, 2, 1]
-    },
-    { name: 'postgres', state: 'running', health: 'healthy', cpu: 6.1, mem: 12.4, memLimit: 1024, update: 'tag', newer: '17.6', newerBump: 'major', newerCount: 7, image: 'postgres:16', vulns: [0, 2, 1, 0] },
-    { name: 'redis', state: 'running', health: 'healthy', cpu: 1.1, mem: 3.2, memLimit: 256, update: 'held', heldHours: 9, image: 'redis:7.2', vulns: [0, 0, 0, 0] },
-    { name: 'traefik', state: 'running', health: null, cpu: 0.4, mem: 1.8, memLimit: 256, update: 'generic', newer: 'v3.5', newerBump: 'minor', newerCount: 4, image: 'traefik:v3.1', vulns: [0, 0, 1, 0] },
-    {
-      name: 'worker',
-      state: 'running',
-      health: 'unhealthy',
-      cpu: 0.2,
-      mem: 2.6,
-      memLimit: 512,
-      update: 'pinned',
-      image: 'ghcr.io/nebula/worker:latest@sha256:5c1d9e0f7a2b'
-    },
-    { name: 'backup', state: 'exited', health: null, cpu: 0, mem: 0, memLimit: 256, update: 'none', exitCode: 1, image: 'restic/restic:0.17', netRx: 0, netTx: 0, blkRead: 0, blkWrite: 0 }
-  ];
 
   // Counted from the containers above, so the counts and the update
   // entities can't disagree. No container here is a system container.
@@ -260,16 +319,12 @@ function buildEnvironment(addDevice, addEntity, opts) {
     valueSensor(key, value);
 
   // ── Stacks ─────────────────────────────────────────────────────────
-  const stacks = [
-    { name: 'core', status: 'running', containerCount: 3, type: 'git', containerNames: ['traefik', 'web', 'worker'], git: true, syncStatus: 'pending', syncError: true, lastSyncHoursAgo: 3, lastCommit: 'a3f29e17c8b4' },
-    { name: 'monitoring', status: 'partial', containerCount: 2, type: 'internal', containerNames: ['postgres', 'redis'] }
-  ];
   valueSensor('stacks', stacks.length);
   valueSensor('stacks_running', online ? stacks.filter((st) => st.status === 'running').length : 0);
   valueSensor('stacks_partial', online ? stacks.filter((st) => st.status === 'partial').length : 0);
   valueSensor('stacks_stopped', online ? stacks.filter((st) => st.status === 'stopped').length : stacks.length);
-  // A container's device sits under its stack's, as in ha-dockhand; backup
-  // runs on its own.
+  // A container's device sits under its stack's, as in ha-dockhand, or
+  // under Containers when it's in none.
   const stackOf = Object.fromEntries(stacks.flatMap((st) => st.containerNames.map((n) => [n, st.name])));
   for (const c of containers) {
     const devId = `container_${envId}_${c.name}`;
@@ -328,8 +383,8 @@ function buildEnvironment(addDevice, addEntity, opts) {
       addEntity(entity(`sensor.${slug}_${c.name}_block_write`, devId, 'container_block_write', mib(c.blkWrite), { unit_of_measurement: 'MiB' }));
     }
     // ha-dockhand 2.2.0's counts per container (critical, high, medium,
-    // low), adding up to the environment's; worker's and backup's images
-    // aren't scanned yet, so theirs are unknown.
+    // low); a container without `vulns` hasn't had its image scanned yet,
+    // so its counts are unknown.
     const vulnKeys = ['vulnerabilities_critical', 'vulnerabilities_high', 'vulnerabilities_medium', 'vulnerabilities_low'];
     const vuln = (v) => (online ? v : 'unavailable');
     addEntity(entity(`sensor.${slug}_${c.name}_vulnerabilities`, devId, 'vulnerabilities', vuln(c.vulns ? String(c.vulns.reduce((a, b) => a + b, 0)) : 'unknown')));
@@ -632,6 +687,7 @@ export function buildMockHass() {
   buildEnvironment(addDevice, addEntity, {
     envId: 1,
     name: 'Nebula',
+    data: NEBULA,
     slug: 'nebula',
     connectionType: 'hawser-standard',
     online: true,
@@ -641,6 +697,7 @@ export function buildMockHass() {
   buildEnvironment(addDevice, addEntity, {
     envId: 2,
     name: 'Aurora',
+    data: AURORA,
     slug: 'aurora',
     connectionType: 'socket',
     online: true
@@ -648,6 +705,7 @@ export function buildMockHass() {
   buildEnvironment(addDevice, addEntity, {
     envId: 3,
     name: 'Orion',
+    data: ORION,
     slug: 'orion',
     connectionType: 'direct',
     online: false
@@ -655,6 +713,7 @@ export function buildMockHass() {
   buildEnvironment(addDevice, addEntity, {
     envId: 4,
     name: 'Vega',
+    data: VEGA,
     slug: 'vega',
     connectionType: 'hawser-edge',
     online: true,
