@@ -17,7 +17,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Fixed
 
-- The Name field of the Containers, Stacks, Updates, Schedules and Vulnerabilities card editors no longer shows **Device** as already chosen when no name is set: those cards' default names come from their environments and type, so the field now stays empty until you choose a name, and adding to it no longer keeps a Device you didn't pick.
+- The Name field of the Containers, Stacks, Updates, Schedules and Vulnerabilities card editors no longer shows **Device** (or **Device** and **Entity**) as already chosen when no name is set: those cards' default names come from their environments and type, so the field stays empty until you choose a name, and adding to it no longer keeps parts you didn't pick. Leaving the field at its default, or clearing it, writes no name to the card's YAML.
 
 ### Internal
 

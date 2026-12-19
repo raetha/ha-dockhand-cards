@@ -35,20 +35,37 @@ import type { EntityNameItem, HomeAssistant } from './ha-types';
  * and a proxy entity_id; there is no component here to bundle, maintain,
  * or keep in sync with HA's own — it doesn't exist as code we own.
  *
- * `defaultName` is what the picker *shows* for an unset `name` (HA's own
- * picker only writes a value once the person changes something), so it's
- * given only when it's exactly the card's real default: a card named
- * after its device passes `[{ type: 'device' }]`. A card whose default is
- * composed from its environments and type ("Nebula — Containers",
- * "Containers") passes none, and the picker stays empty until a name is
- * chosen: a Device item there would read as part of a name the card
- * doesn't show, and adding to it would keep it.
+ * The picker shows the config's `name`. For an unset value it shows the
+ * selector's `default_name` or, without one, the proxy entity's own
+ * default (its device and entity), which isn't this card's name at all;
+ * Home Assistant's current frontend no longer reads `default_name`. So the editors hand the picker the card's real default
+ * (showCardName) and write nothing back when it's left there or cleared
+ * (dropDefaultName): a card named after its device shows `[{ type:
+ * 'device' }]`; one whose default is composed from its environments and
+ * type ("Nebula — Containers") shows an empty picker, since no item in it
+ * would be part of that name.
  */
-export function cardNameFieldSchema(entityId: string | undefined, defaultName?: string | EntityNameItem | EntityNameItem[]): HaFormSchema {
-  return {
-    name: 'name',
-    selector: { entity_name: { entity_id: entityId, ...(defaultName !== undefined ? { default_name: defaultName } : {}) } }
-  };
+export function cardNameFieldSchema(entityId: string | undefined): HaFormSchema {
+  return { name: 'name', selector: { entity_name: { entity_id: entityId } } };
+}
+
+type CardName = string | EntityNameItem | EntityNameItem[];
+
+/** The editor's form data, with the card's default name in the picker when
+ * none is set. */
+export function showCardName<T extends { name?: CardName }>(config: T, defaultName?: CardName): T {
+  return { ...config, name: config.name ?? defaultName ?? '' };
+}
+
+/** A changed config without a `name` that's empty or just the default, so
+ * the YAML stays as it was until a name is really chosen. */
+export function dropDefaultName<T extends { name?: CardName }>(config: T, defaultName?: CardName): T {
+  const name = config.name;
+  const empty = name === undefined || name === '' || (Array.isArray(name) && name.length === 0);
+  if (!empty && (defaultName === undefined || JSON.stringify(name) !== JSON.stringify(defaultName))) return config;
+  const rest = { ...config };
+  delete rest.name;
+  return rest;
 }
 
 /**

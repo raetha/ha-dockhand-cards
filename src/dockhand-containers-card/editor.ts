@@ -7,7 +7,7 @@ import type { HaFormSchema } from '../common/ha-form-types';
 
 import type { HomeAssistant } from '../common/ha-types';
 import { getContainerDevicesForEnvironment, getEnvironmentDevices, getRepresentativeEntityId, type EnvironmentDeviceOption } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
 import { stripUndefinedKeys } from '../common/config-utils';
 import { t } from '../common/i18n-editor';
 import { editorFormStyles, sortableRowStyles } from '../common/editor-styles';
@@ -159,7 +159,7 @@ export class DockhandContainersCardEditor extends LitElement implements Lovelace
     return html`
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, layout: this._config.layout ?? 'rows', group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
+        .data=${{ ...showCardName(this._config), layout: this._config.layout ?? 'rows', group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
         .schema=${this._rootSchema()}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
@@ -197,7 +197,7 @@ export class DockhandContainersCardEditor extends LitElement implements Lovelace
 
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, visible_badges: this._config.visible_badges ?? DEFAULT_CONTAINERS_BADGES, show_chip_icons: this._config.show_chip_icons ?? true }}
+        .data=${{ ...showCardName(this._config), visible_badges: this._config.visible_badges ?? DEFAULT_CONTAINERS_BADGES, show_chip_icons: this._config.show_chip_icons ?? true }}
         .schema=${this._contentSchema(representativeEntityId)}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
@@ -230,7 +230,7 @@ export class DockhandContainersCardEditor extends LitElement implements Lovelace
   };
 
   private _valueChanged(ev: CustomEvent<{ value: DockhandContainersCardConfig }>): void {
-    this._config = { ...ev.detail.value };
+    this._config = dropDefaultName({ ...ev.detail.value });
     fireEvent(this, 'config-changed', { config: this._config });
   }
 }

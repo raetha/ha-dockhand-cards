@@ -4,9 +4,12 @@ import { state, property } from 'lit/decorators.js';
 import { fireEvent, type LovelaceCardEditor } from 'custom-card-helpers';
 import type { HaFormSchema } from '../common/ha-form-types';
 
-import type { HomeAssistant } from '../common/ha-types';
+import type { EntityNameItem, HomeAssistant } from '../common/ha-types';
 import { getEnvironmentDevices, getRepresentativeEntityId } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
+
+/** The card is named after its environment's device. */
+const ENVIRONMENT_DEFAULT_NAME: EntityNameItem[] = [{ type: 'device' }];
 import { resolveEnvironmentEntities } from '../common/entity-resolver';
 import { REQUIRED_KEYS_BY_MODE, ENV_FRIENDLY_LABEL, type EnvTranslationKey } from '../common/const';
 import { t, type EditorTranslationKey } from '../common/i18n-editor';
@@ -97,7 +100,7 @@ export class DockhandEnvironmentCardEditor extends LitElement implements Lovelac
         icon: 'mdi:text-short',
         title: t(this._hass, 'content_section_heading'),
         schema: [
-          ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId, [{ type: 'device' }])]),
+          ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId)]),
           { name: 'show_settings_link', default: true, selector: { boolean: {} } }
         ]
       }
@@ -117,7 +120,7 @@ export class DockhandEnvironmentCardEditor extends LitElement implements Lovelac
     return html`
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, custom_sections: this._config.custom_sections ?? DEFAULT_CUSTOM_SECTIONS }}
+        .data=${{ ...showCardName(this._config, ENVIRONMENT_DEFAULT_NAME), custom_sections: this._config.custom_sections ?? DEFAULT_CUSTOM_SECTIONS }}
         .schema=${this._mainSchema(devices)}
         .computeLabel=${this._computeLabel}
         .computeHelper=${this._computeHelper}
@@ -175,7 +178,7 @@ export class DockhandEnvironmentCardEditor extends LitElement implements Lovelac
    * Custom-mode session shouldn't linger once mode has moved away from
    * it) — same behavior the original hand-written _modeChanged had. */
   private _valueChanged(ev: CustomEvent<{ value: DockhandEnvironmentCardConfig }>): void {
-    const next = { ...ev.detail.value };
+    const next = dropDefaultName({ ...ev.detail.value }, ENVIRONMENT_DEFAULT_NAME);
     if (next.mode !== 'custom') {
       delete next.custom_sections;
     }
