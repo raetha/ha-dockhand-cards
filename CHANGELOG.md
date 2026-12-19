@@ -12,7 +12,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Added
 
-- **Layout: Chips** for the Stacks and Containers cards, and the Overview's stacks and containers ([#139](https://github.com/raetha/ha-dockhand-cards/issues/139)): each item a small pill tinted in its status color, as many to a line as fit, for a much shorter list. Status icons show by default (they can be turned off); a running container with a healthcheck shows its health. Tap to open, hover for the details a row shows.
+- **Layout: Chips** for the Stacks and Containers cards, and the Overview's stacks and containers ([#139](https://github.com/raetha/ha-dockhand-cards/issues/139)): each item a small pill tinted in its status color, as many to a line as fit, for a much shorter list. Status icons show by default (they can be turned off); a running container with a healthcheck shows its health. Tap to open; hover for the details a row shows, or press and hold to show the item's row.
 - The dashboard's overview shows the Dockhand version as a badge, with Dockhand's ship, one for each Dockhand when it covers several; with a single environment, its page shows it. Needs ha-dockhand 2.3 or later, which adds the version sensor and the icon.
 
 ### Fixed

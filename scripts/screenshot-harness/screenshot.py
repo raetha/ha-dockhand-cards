@@ -19,6 +19,8 @@ CARDS = [
     ("dockhand-containers-card", {"exclude_device_ids": ["env_2", "env_3", "env_4"]}, "containers-list.png", 420, 320),
     ("dockhand-containers-card", {"layout": "chips", "exclude_device_ids": ["env_1", "env_3", "env_4"]}, "containers-chips.png", 420, 160),
     ("dockhand-stacks-card", {"layout": "chips", "exclude_device_ids": ["env_1", "env_3", "env_4"]}, "stacks-chips.png", 420, 120),
+    # Holding a chip shows its row.
+    ("dockhand-containers-card", {"layout": "chips", "exclude_device_ids": ["env_1", "env_3", "env_4"]}, "containers-chips-held.png", 420, 220, {"hold": "esphome"}),
     (
         "dockhand-containers-card",
         {"exclude_device_ids": ["env_2", "env_3", "env_4"], "visible_badges": ["vulnerabilities", "health", "updates"], "sort_by": "vulnerabilities", "group_by": "none"},
@@ -125,6 +127,14 @@ async def main():
                     })"""
                 )
             await page.wait_for_timeout(500)
+            if opts.get("hold"):
+                chip = el.locator(".chip", has_text=opts["hold"])
+                await chip.hover()
+                await page.mouse.down()
+                await page.wait_for_timeout(700)
+                await page.mouse.up()
+                await page.mouse.move(0, 0)
+                await page.wait_for_timeout(300)
             await el.screenshot(path=os.path.join(OUT_DIR, filename), omit_background=True)
             print("saved", filename)
 
