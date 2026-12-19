@@ -326,6 +326,7 @@ export const CONTAINER_STATE: Record<string, { icon: string; cls: 'ok' | 'warn' 
   running: { icon: 'mdi:play-circle', cls: 'ok' },
   paused: { icon: 'mdi:pause-circle', cls: 'warn' },
   restarting: { icon: 'mdi:refresh-circle', cls: 'error' },
+  removing: { icon: 'mdi:delete-circle', cls: 'neutral' },
   exited: { icon: 'mdi:stop-circle', cls: 'error' },
   created: { icon: 'mdi:plus-circle-outline', cls: 'info' },
   dead: { icon: 'mdi:close-circle', cls: 'neutral' }

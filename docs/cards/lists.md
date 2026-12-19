@@ -30,7 +30,7 @@ filters:
 
 | Card | Filter | Values |
 | --- | --- | --- |
-| Containers | `state` | `running`, `paused`, `restarting`, `created`, `exited_ok`, `exited_error`, `dead` (the exited ones need ha-dockhand 2.0.0's `exit_code`) |
+| Containers | `state` | `running`, `paused`, `restarting`, `removing`, `created`, `exited_ok`, `exited_error`, `dead` (the exited ones need ha-dockhand 2.0.0's `exit_code`) |
 | | `health` | `healthy`, `unhealthy`, `starting`, `(none)` for no health check |
 | | `stack` | a stack name, or `(none)` for containers not in a stack |
 | | `update` | `up_to_date`, `installable`, `tag` (newer tag), `pinned` (pinned digest), `held` |

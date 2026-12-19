@@ -26,5 +26,6 @@ Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 4, vitest) fo
 - "Would show more with X enabled" hints belong in the visual editor, not the live card, except when a core sensor or device is missing entirely (`.core-message`).
 - Colors: HA's theme colors unchanged, Dockhand's meaning mapped onto them, every color a CSS custom property listed in `docs/styling.md` (`docs/development.md` → "Accessibility and colors").
 - Don't bump `typescript` to 7.x until typescript-eslint supports it (typescript-eslint#10940); Dependabot ignores it until then.
+- Don't bump `rollup` to 5.x until `@lit-labs/rollup-plugin-minify-html-literals` allows it (its peer range stops at 4, so `npm ci` fails); Dependabot ignores it until then.
 - Sessions can't read Actions settings, secrets or security alerts through the proxy: ask the owner. A "full review" follows the checklist at the top of `docs/audits.md`.
 - HACS not showing the cards' icon in its store panel is an upstream HACS bug (hacs/integration#5171, #5223): nothing to fix here. The Marketplace (HA 2026.11+) is HACS built in, same catalog and `hacs.json`; HA 2026.10 and older still need HACS installed.
