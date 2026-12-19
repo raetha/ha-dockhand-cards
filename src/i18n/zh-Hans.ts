@@ -276,6 +276,7 @@ const editor: Record<EditorTranslationKey, string> = {
   layout_rows: '行',
   layout_chips: '标签',
   show_chip_icons: '在标签上显示状态图标',
+  visible_badges_chips_helper: '使用标签布局时，长按标签或悬停提示中会显示这些内容。',
   badge_container_count: '容器数量',
   badge_updates: '有可用更新',
   badge_type: '堆栈类型',

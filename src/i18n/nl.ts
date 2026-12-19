@@ -276,6 +276,7 @@ const editor: Record<EditorTranslationKey, string> = {
   layout_rows: 'Rijen',
   layout_chips: 'Chips',
   show_chip_icons: 'Statuspictogrammen op chips tonen',
+  visible_badges_chips_helper: 'Bij chips verschijnen deze als je een chip ingedrukt houdt, en in de tooltip.',
   badge_container_count: 'Aantal containers',
   badge_updates: 'Updates beschikbaar',
   badge_type: 'Stack-type',

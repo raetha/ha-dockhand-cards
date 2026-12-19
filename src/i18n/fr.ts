@@ -276,6 +276,7 @@ const editor: Record<EditorTranslationKey, string> = {
   layout_rows: 'Lignes',
   layout_chips: 'Pastilles',
   show_chip_icons: 'Afficher les icônes d’état sur les pastilles',
+  visible_badges_chips_helper: 'Avec les pastilles, ils s’affichent quand vous maintenez une pastille appuyée, et dans son info-bulle.',
   badge_container_count: 'Nombre de conteneurs',
   badge_updates: 'Mises à jour disponibles',
   badge_type: 'Type de stack',

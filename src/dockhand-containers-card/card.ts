@@ -340,8 +340,8 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
    * the list, as wide as its widest value, so the details line up down the
    * card. A detail that's hidden, or that no row has (stats turned off, no
    * newer version anywhere), has no column, so no empty space. */
-  private _columns(rows: ContainerRow[], badges = this._config?.visible_badges ?? DEFAULT_CONTAINERS_BADGES): ColumnKey[] {
-    const visible = new Set(badges);
+  private _columns(rows: ContainerRow[]): ColumnKey[] {
+    const visible = new Set(this._config?.visible_badges ?? DEFAULT_CONTAINERS_BADGES);
     const columns: ColumnKey[] = shownColumns(COLUMN_ORDER, (key) => visible.has(key), rows, hasDetail);
     return visible.has('controls') ? [...columns, 'controls'] : columns;
   }
@@ -393,13 +393,16 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
     const cpu = numericState(found.cpuPercent?.state.state);
     const mem = numericState(found.memoryPercent?.state.state);
     const findingsCount = row.vulnerabilities ? findings(row.vulnerabilities) : 0;
+    // The tooltip has the state and the chosen row details that read as
+    // text; holding the chip shows the whole row.
+    const visible = new Set<string>(this._config?.visible_badges ?? DEFAULT_CONTAINERS_BADGES);
     const details = [
       stateLabel(this._hass, 'container_state', st, found.state!.state),
-      ...(health && health !== 'none' && found.health ? [stateLabel(this._hass, 'health', health, found.health.state)] : []),
-      ...(row.updateStatus ? [t(this._hass, 'update_available')] : []),
-      ...(findingsCount > 0 ? [`${t(this._hass, 'name_vulnerabilities')} ${findingsCount}`] : []),
-      ...(cpu !== undefined ? [`${t(this._hass, 'label_cpu')} ${formatPercent(cpu, this._hass, 0)}`] : []),
-      ...(mem !== undefined ? [`${t(this._hass, 'label_memory')} ${formatPercent(mem, this._hass, 0)}`] : [])
+      ...(visible.has('health') && health && health !== 'none' && found.health ? [stateLabel(this._hass, 'health', health, found.health.state)] : []),
+      ...(visible.has('updates') && row.updateStatus ? [t(this._hass, 'update_available')] : []),
+      ...(visible.has('vulnerabilities') && findingsCount > 0 ? [`${t(this._hass, 'name_vulnerabilities')} ${findingsCount}`] : []),
+      ...(visible.has('cpu') && cpu !== undefined ? [`${t(this._hass, 'label_cpu')} ${formatPercent(cpu, this._hass, 0)}`] : []),
+      ...(visible.has('memory') && mem !== undefined ? [`${t(this._hass, 'label_memory')} ${formatPercent(mem, this._hass, 0)}`] : [])
     ];
     // Same-named items in different environments would look alike.
     if (multiEnvironment) details.splice(1, 0, row.environment);
@@ -409,8 +412,7 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
       name: row.name, look, details,
       onOpen: () => this._moreInfo(id),
       renderRow: () => {
-        // The default details: chips have no Row details setting.
-        const columns = this._columns([row], DEFAULT_CONTAINERS_BADGES);
+        const columns = this._columns([row]);
         return renderAlignedList(columns.length, this._renderRow(row, columns));
       }
     };

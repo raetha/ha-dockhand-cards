@@ -276,6 +276,7 @@ const editor: Record<EditorTranslationKey, string> = {
   layout_rows: 'Rader',
   layout_chips: 'Brickor',
   show_chip_icons: 'Visa statusikoner på brickorna',
+  visible_badges_chips_helper: 'Med brickor visas de när du håller in en bricka, och i dess verktygstips.',
   badge_container_count: 'Antal containrar',
   badge_updates: 'Uppdateringar tillgängliga',
   badge_type: 'Stacktyp',

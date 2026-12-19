@@ -107,19 +107,16 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
         schema: [
           ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId)]),
           { name: 'show_settings_link', default: true, selector: { boolean: {} } },
-          // Chips show no row details, so their choice goes; whether the
-          // chips show status icons takes its place.
-          ...(this._config?.layout === 'chips'
-            ? [{ name: 'show_chip_icons', default: true, selector: { boolean: {} } }]
-            : [
-                {
-                  name: 'visible_badges',
-                  type: 'multi_select' as const,
-                  options: Object.fromEntries(
-                    STACKS_BADGE_ORDER.filter((badge) => !(this.cardIsEmbedded && badge === 'environment')).map((badge) => [badge, t(this._hass, `badge_${badge}`)])
-                  )
-                }
-              ])
+          // Chips add the choice of status icons; their row details are
+          // what holding a chip shows (and the tooltip's text).
+          ...(this._config?.layout === 'chips' ? [{ name: 'show_chip_icons', default: true, selector: { boolean: {} } }] : []),
+          {
+            name: 'visible_badges',
+            type: 'multi_select' as const,
+            options: Object.fromEntries(
+              STACKS_BADGE_ORDER.filter((badge) => !(this.cardIsEmbedded && badge === 'environment')).map((badge) => [badge, t(this._hass, `badge_${badge}`)])
+            )
+          }
         ]
       }
     ];
@@ -180,10 +177,16 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
         .data=${{ ...showCardName(this._config), visible_badges: this._config.visible_badges ?? DEFAULT_STACKS_BADGES, show_chip_icons: this._config.show_chip_icons ?? true }}
         .schema=${this._contentSchema(representativeEntityId)}
         .computeLabel=${this._computeLabel}
+        .computeHelper=${this._computeHelper}
         @value-changed=${this._valueChanged}
       ></ha-form>
     `;
   }
+
+  /** With chips, row details show only when a chip is held (and as the
+   * tooltip's text), so the field says so. */
+  private _computeHelper = (schema: HaFormSchema): string | undefined =>
+    schema.name === 'visible_badges' && this._config?.layout === 'chips' ? t(this._hass, 'visible_badges_chips_helper') : undefined;
 
   private _computeLabel = (schema: HaFormSchema): string => {
     switch (schema.name) {

@@ -275,6 +275,7 @@ export const editor = {
   layout_rows: 'Rows',
   layout_chips: 'Chips',
   show_chip_icons: 'Show status icons on chips',
+  visible_badges_chips_helper: 'With chips, these show when you hold a chip, and in its tooltip.',
   badge_container_count: 'Container count',
   badge_updates: 'Updates available',
   badge_type: 'Stack type',
