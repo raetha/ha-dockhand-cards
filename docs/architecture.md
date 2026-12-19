@@ -265,3 +265,7 @@ The Stacks, Containers, Updates and Schedules cards take `filters:`, a map from 
 ## 23. Sorting text
 
 Names and labels people read sort with `compareText()` (`common/compare.ts`), as Home Assistant's own lists do: in the language chosen in Home Assistant (which it puts on `<html lang>`, so no `hass` needs passing to a sort), case ignored. Never `localeCompare()` without a locale or a bare `.sort()` on names: those follow the browser's language, or put every capital first.
+
+## 24. Chips: tap, hover and hold
+
+`layout: chips` (`common/chips.ts`) keeps a row's three ways in: a tap opens the entity, as on a row; hovering shows the row's details as the tooltip; and holding a chip (500 ms, as Home Assistant's hold action, cancelled by a 10 px move so scrolling never opens it) shows the item's own row under the group's chips, since a phone has no hover. The hold is our own pointer timer, not `contextmenu`, which iOS never fires; `contextmenu` (right-click, Android's long press) and the menu key or Shift+F10 open it too, so it's reachable without touch. A click that ends a hold is swallowed so it doesn't also open the entity. The panel renders the row through the card's own `_renderRow()` with the default row details, since chips have no **Row details** setting; it's inline rather than floating, so `ha-card`'s rounded clipping and the dashboard's columns never cut it off. `ChipDetails` listens on `document` for Escape and presses outside only while a panel is open.

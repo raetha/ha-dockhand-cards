@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 /** The Stacks and Containers cards' `layout: chips` (#139), against the
  * screenshot harness's mock data. */
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import './render.dom.test-elements';
 import { deep, harnessHass, mount, rendered, type Lit } from './common/mount.test-helpers';
+import { HOLD_MS } from './common/chips';
 
 const chips = (el: Lit): HTMLElement[] => [...el.shadowRoot!.querySelectorAll<HTMLElement>('.chip')];
 const chipNamed = (el: Lit, name: string): HTMLElement => chips(el).find((c) => c.querySelector('.chip-name')?.textContent === name)!;
@@ -53,6 +54,90 @@ describe('Containers card chips', () => {
     chip.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(opened).toHaveLength(2);
     expect(opened[0]).toMatch(/^sensor\..*postgres/);
+  });
+});
+
+describe('Holding a chip', () => {
+  afterEach(() => vi.useRealTimers());
+  const panel = (el: Lit): HTMLElement | null => el.shadowRoot!.querySelector('.chip-details');
+  const press = (chip: HTMLElement, type: string, x = 0): void => {
+    // jsdom has no PointerEvent; the handlers read only these fields.
+    const ev = new MouseEvent(type, { bubbles: true, composed: true, button: 0, clientX: x, clientY: 0 });
+    chip.dispatchEvent(ev);
+  };
+  async function hold(el: Lit, chip: HTMLElement): Promise<void> {
+    press(chip, 'pointerdown');
+    vi.advanceTimersByTime(HOLD_MS);
+    press(chip, 'pointerup');
+    chip.click();
+    await el.updateComplete;
+  }
+
+  it('shows the container’s row under the chips, without opening it', async () => {
+    // Row details left over from the rows layout don't apply to chips.
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips', visible_badges: [] }, harnessHass());
+    vi.useFakeTimers();
+    const opened: string[] = [];
+    el.addEventListener('hass-more-info', (e) => opened.push((e as CustomEvent<{ entityId: string }>).detail.entityId));
+    const chip = chipNamed(el, 'postgres');
+    await hold(el, chip);
+    expect(opened).toEqual([]);
+    expect(chip.getAttribute('aria-expanded')).toBe('true');
+    const rows = panel(el)!.querySelectorAll('.row');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain('postgres');
+    expect(rows[0].querySelectorAll('.cell').length).toBeGreaterThan(0);
+    // A tap still opens the entity, and holding again closes the row.
+    chip.click();
+    expect(opened).toHaveLength(1);
+    await hold(el, chip);
+    expect(panel(el)).toBeNull();
+  });
+
+  it('is a tap when released early or moved, and closes on Escape or a press elsewhere', async () => {
+    const el = await mount<Lit>('dockhand-stacks-card', { layout: 'chips' }, harnessHass());
+    vi.useFakeTimers();
+    const chip = chips(el)[0];
+    press(chip, 'pointerdown');
+    vi.advanceTimersByTime(HOLD_MS - 100);
+    press(chip, 'pointerup');
+    vi.advanceTimersByTime(200);
+    press(chip, 'pointerdown');
+    press(chip, 'pointermove', 30);
+    vi.advanceTimersByTime(HOLD_MS);
+    await el.updateComplete;
+    expect(panel(el)).toBeNull();
+
+    await hold(el, chip);
+    expect(panel(el)!.querySelector('.row')).not.toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await el.updateComplete;
+    expect(panel(el)).toBeNull();
+
+    await hold(el, chip);
+    document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(panel(el)).toBeNull();
+    el.remove();
+  });
+
+  it('opens from right-click and the context-menu key too', async () => {
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips' }, harnessHass());
+    const [first, second] = chips(el);
+    const menu = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    first.dispatchEvent(menu);
+    await el.updateComplete;
+    expect(menu.defaultPrevented).toBe(true);
+    expect(first.getAttribute('aria-expanded')).toBe('true');
+    // Another chip's moves the panel to it.
+    second.dispatchEvent(new KeyboardEvent('keydown', { key: 'F10', shiftKey: true, bubbles: true }));
+    await el.updateComplete;
+    expect(first.getAttribute('aria-expanded')).toBe('false');
+    expect(second.getAttribute('aria-expanded')).toBe('true');
+    expect(el.shadowRoot!.querySelectorAll('.chip-details')).toHaveLength(1);
+    second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true }));
+    await el.updateComplete;
+    expect(panel(el)).toBeNull();
   });
 });
 

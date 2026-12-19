@@ -26,7 +26,7 @@ import { cell, renderAlignedList, shownColumns } from '../common/aligned-list';
 import { cardStyles } from './styles';
 import { CONTAINER_VULNERABILITY_KEYS, SEVERITIES, compareVulnerabilities, containerVulnerabilities, findings, worstSeverity, type ContainerVulnerabilities } from '../common/container-vulnerabilities';
 import { RowFitController } from '../common/row-fit';
-import { renderChips, type Chip, type ChipLook } from '../common/chips';
+import { ChipDetails, renderChips, type Chip, type ChipLook } from '../common/chips';
 
 // Attention-first ordering for sort_by/group_by: 'status' — matching
 // every other card's own status-priority convention.
@@ -169,6 +169,7 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
 
   @state() private _config?: DockhandContainersCardConfig;
   @state() private _hass?: HomeAssistant;
+  private readonly _chipDetails = new ChipDetails(this);
 
   set hass(hass: HomeAssistant) {
     this._hass = hass;
@@ -339,8 +340,8 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
    * the list, as wide as its widest value, so the details line up down the
    * card. A detail that's hidden, or that no row has (stats turned off, no
    * newer version anywhere), has no column, so no empty space. */
-  private _columns(rows: ContainerRow[]): ColumnKey[] {
-    const visible = new Set(this._config?.visible_badges ?? DEFAULT_CONTAINERS_BADGES);
+  private _columns(rows: ContainerRow[], badges = this._config?.visible_badges ?? DEFAULT_CONTAINERS_BADGES): ColumnKey[] {
+    const visible = new Set(badges);
     const columns: ColumnKey[] = shownColumns(COLUMN_ORDER, (key) => visible.has(key), rows, hasDetail);
     return visible.has('controls') ? [...columns, 'controls'] : columns;
   }
@@ -371,7 +372,8 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
         ${group.label !== null ? html`<div class="group-header">${group.label}</div>` : nothing}
         ${renderChips(
           group.rows.map((r) => this._chip(r, multiEnvironment)),
-          showIcons
+          showIcons,
+          this._chipDetails
         )}
       `
     )}`;
@@ -402,7 +404,16 @@ export class DockhandContainersCard extends LitElement implements LovelaceCard {
     // Same-named items in different environments would look alike.
     if (multiEnvironment) details.splice(1, 0, row.environment);
     const id = found.state!.entityId;
-    return { name: row.name, look, details, onOpen: () => this._moreInfo(id) };
+    return {
+      key: id,
+      name: row.name, look, details,
+      onOpen: () => this._moreInfo(id),
+      renderRow: () => {
+        // The default details: chips have no Row details setting.
+        const columns = this._columns([row], DEFAULT_CONTAINERS_BADGES);
+        return renderAlignedList(columns.length, this._renderRow(row, columns));
+      }
+    };
   }
 
   /** Its findings in the colour of the most severe, each severity's count

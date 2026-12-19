@@ -22,7 +22,7 @@ import { renderTagPills, stackTags } from '../common/tag-pills';
 import { cell, renderAlignedList, shownColumns } from '../common/aligned-list';
 import { cardStyles } from './styles';
 import { RowFitController } from '../common/row-fit';
-import { renderChips, type Chip } from '../common/chips';
+import { ChipDetails, renderChips, type Chip } from '../common/chips';
 
 // Matches Dockhand's own stackStatusTypes color list (src/routes/stacks/+page.svelte).
 const STATUS_ICON: Record<string, { icon: string; cls: 'ok' | 'warn' | 'error' | 'neutral' }> = {
@@ -203,6 +203,7 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
 
   @state() private _config?: DockhandStacksCardConfig;
   @state() private _hass?: HomeAssistant;
+  private readonly _chipDetails = new ChipDetails(this);
 
   set hass(hass: HomeAssistant) {
     this._hass = hass;
@@ -359,8 +360,8 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
   /** The row details shown, in their order on a row: each is a column of
    * the list, so the details line up down the card. A detail that's
    * hidden, or that no row has, has no column. */
-  private _columns(rows: StackRow[]): ColumnKey[] {
-    const visible = new Set(this._config?.visible_badges ?? DEFAULT_STACKS_BADGES);
+  private _columns(rows: StackRow[], badges = this._config?.visible_badges ?? DEFAULT_STACKS_BADGES): ColumnKey[] {
+    const visible = new Set(badges);
     const columns: ColumnKey[] = shownColumns(COLUMN_ORDER, (key) => visible.has(key), rows, hasDetail);
     return visible.has('controls') ? [...columns, 'controls'] : columns;
   }
@@ -389,7 +390,8 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
         ${group.label !== null ? html`<div class="group-header">${group.label}</div>` : nothing}
         ${renderChips(
           group.rows.map((r) => this._chip(r, multiEnvironment)),
-          showIcons
+          showIcons,
+          this._chipDetails
         )}
       `
     )}`;
@@ -414,7 +416,16 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
     // Same-named items in different environments would look alike.
     if (multiEnvironment) details.splice(1, 0, row.environment);
     const id = found.status!.entityId;
-    return { name: row.name, look: STATUS_ICON[status] ?? { icon: 'mdi:help-circle', cls: 'neutral' }, details, onOpen: () => this._moreInfo(id) };
+    return {
+      key: id,
+      name: row.name, look: STATUS_ICON[status] ?? { icon: 'mdi:help-circle', cls: 'neutral' }, details,
+      onOpen: () => this._moreInfo(id),
+      renderRow: () => {
+        // The default details: chips have no Row details setting.
+        const columns = this._columns([row], DEFAULT_STACKS_BADGES);
+        return renderAlignedList(columns.length, this._renderRow(row, columns));
+      }
+    };
   }
 
   private _renderRow(row: StackRow, columns: ColumnKey[]): TemplateResult {
