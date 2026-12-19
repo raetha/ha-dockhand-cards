@@ -276,6 +276,7 @@ const editor: Record<EditorTranslationKey, string> = {
   layout_rows: 'Linhas',
   layout_chips: 'Chips',
   show_chip_icons: 'Mostrar ícones de estado nos chips',
+  visible_badges_chips_helper: 'Com chips, aparecem ao manter um chip premido e na sua dica.',
   badge_container_count: 'Número de contêineres',
   badge_updates: 'Atualizações disponíveis',
   badge_type: 'Tipo de stack',

@@ -360,8 +360,8 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
   /** The row details shown, in their order on a row: each is a column of
    * the list, so the details line up down the card. A detail that's
    * hidden, or that no row has, has no column. */
-  private _columns(rows: StackRow[], badges = this._config?.visible_badges ?? DEFAULT_STACKS_BADGES): ColumnKey[] {
-    const visible = new Set(badges);
+  private _columns(rows: StackRow[]): ColumnKey[] {
+    const visible = new Set(this._config?.visible_badges ?? DEFAULT_STACKS_BADGES);
     const columns: ColumnKey[] = shownColumns(COLUMN_ORDER, (key) => visible.has(key), rows, hasDetail);
     return visible.has('controls') ? [...columns, 'controls'] : columns;
   }
@@ -406,12 +406,15 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
     const updates = numericState(found.pendingUpdates?.state.state);
     const cpu = numericState(found.cpuPercent?.state.state);
     const mem = stackMemory(row);
+    // The tooltip has the status and the chosen row details that read as
+    // text; holding the chip shows the whole row.
+    const visible = new Set<string>(this._config?.visible_badges ?? DEFAULT_STACKS_BADGES);
     const details = [
       stateLabel(this._hass, 'stack_status', status, found.status!.state),
-      ...(containers !== undefined ? [`${t(this._hass, 'label_containers')} ${containers}`] : []),
-      ...(found.updatesAvailable?.state.state === 'on' ? [updates !== undefined ? `${t(this._hass, 'update_available')} (${updates})` : t(this._hass, 'update_available')] : []),
-      ...(cpu !== undefined ? [`${t(this._hass, 'label_cpu')} ${formatPercent(cpu, this._hass, 0)}`] : []),
-      ...(mem !== undefined ? [`${t(this._hass, 'label_memory')} ${formatBytes(mem, this._hass, 0)}`] : [])
+      ...(visible.has('container_count') && containers !== undefined ? [`${t(this._hass, 'label_containers')} ${containers}`] : []),
+      ...(visible.has('updates') && found.updatesAvailable?.state.state === 'on' ? [updates !== undefined ? `${t(this._hass, 'update_available')} (${updates})` : t(this._hass, 'update_available')] : []),
+      ...(visible.has('cpu') && cpu !== undefined ? [`${t(this._hass, 'label_cpu')} ${formatPercent(cpu, this._hass, 0)}`] : []),
+      ...(visible.has('memory') && mem !== undefined ? [`${t(this._hass, 'label_memory')} ${formatBytes(mem, this._hass, 0)}`] : [])
     ];
     // Same-named items in different environments would look alike.
     if (multiEnvironment) details.splice(1, 0, row.environment);
@@ -421,8 +424,7 @@ export class DockhandStacksCard extends LitElement implements LovelaceCard {
       name: row.name, look: STATUS_ICON[status] ?? { icon: 'mdi:help-circle', cls: 'neutral' }, details,
       onOpen: () => this._moreInfo(id),
       renderRow: () => {
-        // The default details: chips have no Row details setting.
-        const columns = this._columns([row], DEFAULT_STACKS_BADGES);
+        const columns = this._columns([row]);
         return renderAlignedList(columns.length, this._renderRow(row, columns));
       }
     };

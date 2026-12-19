@@ -74,8 +74,8 @@ describe('Holding a chip', () => {
   }
 
   it('shows the container’s row under the chips, without opening it', async () => {
-    // Row details left over from the rows layout don't apply to chips.
-    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips', visible_badges: [] }, harnessHass());
+    // With the row details chosen for it, which the tooltip follows too.
+    const el = await mount<Lit>('dockhand-containers-card', { layout: 'chips', visible_badges: ['cpu'] }, harnessHass());
     vi.useFakeTimers();
     const opened: string[] = [];
     el.addEventListener('hass-more-info', (e) => opened.push((e as CustomEvent<{ entityId: string }>).detail.entityId));
@@ -86,7 +86,8 @@ describe('Holding a chip', () => {
     const rows = panel(el)!.querySelectorAll('.row');
     expect(rows).toHaveLength(1);
     expect(rows[0].textContent).toContain('postgres');
-    expect(rows[0].querySelectorAll('.cell').length).toBeGreaterThan(0);
+    expect(rows[0].querySelectorAll('.cell')).toHaveLength(1);
+    expect(chip.getAttribute('aria-label')).toMatch(/^postgres · [^·]+ · [^·]+ · CPU \d+ ?%$/);
     // A tap still opens the entity, and holding again closes the row.
     chip.click();
     expect(opened).toHaveLength(1);
@@ -155,19 +156,24 @@ describe('Stacks card chips', () => {
 
 describe('Chips in the editors and the Overview', () => {
   for (const card of ['containers', 'stacks']) {
-    it(`${card}: chips swap the row details for the chip icons choice`, async () => {
-      const fields = async (config: Record<string, unknown>): Promise<string[]> => {
+    it(`${card}: chips add the chip icons choice and say what row details do there`, async () => {
+      type Form = HTMLElement & { schema: unknown; computeHelper?: (s: { name: string }) => string | undefined };
+      const forms = async (config: Record<string, unknown>): Promise<Form[]> => {
         const el = await mount<Lit>(`dockhand-${card}-card-editor`, config, harnessHass());
         await rendered(el);
-        return deep(el, 'ha-form').flatMap((f) => JSON.stringify((f as unknown as { schema: unknown }).schema).match(/"name":"[a-z_]+"/g) ?? []);
+        return deep(el, 'ha-form') as Form[];
       };
-      const rows = await fields({});
-      expect(rows).toContain('"name":"layout"');
-      expect(rows).toContain('"name":"visible_badges"');
-      expect(rows).not.toContain('"name":"show_chip_icons"');
-      const chipped = await fields({ layout: 'chips' });
-      expect(chipped).toContain('"name":"show_chip_icons"');
-      expect(chipped).not.toContain('"name":"visible_badges"');
+      const names = (all: Form[]): string[] => all.flatMap((f) => JSON.stringify(f.schema).match(/"name":"[a-z_]+"/g) ?? []);
+      const helper = (all: Form[]): (string | undefined)[] => all.map((f) => f.computeHelper?.({ name: 'visible_badges' }));
+      const rows = await forms({});
+      expect(names(rows)).toContain('"name":"layout"');
+      expect(names(rows)).toContain('"name":"visible_badges"');
+      expect(names(rows)).not.toContain('"name":"show_chip_icons"');
+      expect(helper(rows).filter(Boolean)).toEqual([]);
+      const chipped = await forms({ layout: 'chips' });
+      expect(names(chipped)).toContain('"name":"show_chip_icons"');
+      expect(names(chipped)).toContain('"name":"visible_badges"');
+      expect(helper(chipped).filter(Boolean)).toEqual(['With chips, these show when you hold a chip, and in its tooltip.']);
     });
   }
 

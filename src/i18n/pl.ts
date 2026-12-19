@@ -276,6 +276,7 @@ const editor: Record<EditorTranslationKey, string> = {
   layout_rows: 'Wiersze',
   layout_chips: 'Etykiety',
   show_chip_icons: 'Pokaż ikony stanu na etykietach',
+  visible_badges_chips_helper: 'W układzie etykiet pojawiają się po przytrzymaniu etykiety oraz w jej podpowiedzi.',
   badge_container_count: 'Liczba kontenerów',
   badge_updates: 'Dostępne aktualizacje',
   badge_type: 'Typ stosu',
