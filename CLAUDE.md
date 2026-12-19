@@ -1,6 +1,6 @@
 # Notes for Claude sessions
 
-Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 4, vitest) for the [ha-dockhand](https://github.com/raetha/ha-dockhand) Home Assistant integration, installed through HACS as a Dashboard (plugin) repository. Real users install it, so changes to config keys or behavior need care. The canonical guide is `docs/development.md`; how the cards work and why is `docs/architecture.md`; the release checklist is `docs/quality.md`; ideas already evaluated and set aside are in `docs/backlog.md`. Read the guide, and the relevant part of the architecture doc, before changing anything. This file is the short version.
+Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 5, vitest) for the [ha-dockhand](https://github.com/raetha/ha-dockhand) Home Assistant integration, installed through HACS as a Dashboard (plugin) repository. Real users install it, so changes to config keys or behavior need care. The canonical guide is `docs/development.md`; how the cards work and why is `docs/architecture.md`; the release checklist is `docs/quality.md`; ideas already evaluated and set aside are in `docs/backlog.md`. Read the guide, and the relevant part of the architecture doc, before changing anything. This file is the short version.
 
 ## How we work
 
@@ -26,6 +26,6 @@ Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 4, vitest) fo
 - "Would show more with X enabled" hints belong in the visual editor, not the live card, except when a core sensor or device is missing entirely (`.core-message`).
 - Colors: HA's theme colors unchanged, Dockhand's meaning mapped onto them, every color a CSS custom property listed in `docs/styling.md` (`docs/development.md` → "Accessibility and colors").
 - Don't bump `typescript` to 7.x until typescript-eslint supports it (typescript-eslint#10940); Dependabot ignores it until then.
-- Don't bump `rollup` to 5.x until `@lit-labs/rollup-plugin-minify-html-literals` allows it (its peer range stops at 4, so `npm ci` fails); Dependabot ignores it until then.
+- `@lit-labs/rollup-plugin-minify-html-literals` 0.2.0's peer range stops at Rollup 4, so `package.json`'s `overrides` points its `rollup` at ours (`$rollup`); it builds the same bundle on Rollup 5. Drop that override once a release of it allows Rollup 5. The `overrides` for `css-what`/`css-select` (its svgo's, past css-what's advisories) and `minimatch` go when their dependents allow the fixed versions.
 - Sessions can't read Actions settings, secrets or security alerts through the proxy: ask the owner. A "full review" follows the checklist at the top of `docs/audits.md`.
 - HACS not showing the cards' icon in its store panel is an upstream HACS bug (hacs/integration#5171, #5223): nothing to fix here. The Marketplace (HA 2026.11+) is HACS built in, same catalog and `hacs.json`; HA 2026.10 and older still need HACS installed.

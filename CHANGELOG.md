@@ -27,7 +27,7 @@ A compact **Chips** layout for the Stacks and Containers cards, the Dockhand ver
 - The screenshot harness gives each environment containers and stacks of its own, so multi-environment screenshots don't repeat names, and Aurora's cover most container states and every health status and stack status; the chips screenshots show Aurora.
 - The README links its own files relatively, so the Marketplace shows them from the version you're looking at (a test build included), not only once they reach `main`.
 - The README shows Dockhand's own SVG logo, which stays sharp at any size.
-- Development dependencies updated: Rollup 4.71.1, @rollup/plugin-node-resolve 16.1.0, @rollup/plugin-replace 6.1.0, @rollup/plugin-terser 1.1.0, @rollup/plugin-typescript 12.4.0, typescript-eslint 8.76.0, ESLint 10.17.0, jsdom 31.3.0, home-assistant-js-websocket 9.11.0, actions/setup-node 7.2.0, and minimatch past its advisory (11.0.11); the built cards are byte-for-byte unchanged by those. Rollup 5 waits for the HTML-minifying plugin to accept it, as TypeScript 7 waits for typescript-eslint.
+- Development dependencies updated: Rollup 5.0.4, @rollup/plugin-node-resolve 16.1.0, @rollup/plugin-replace 6.1.0, @rollup/plugin-terser 1.1.0, @rollup/plugin-typescript 12.4.0, typescript-eslint 8.76.0, ESLint 10.17.0, jsdom 31.3.0, home-assistant-js-websocket 9.11.0, actions/setup-node 7.2.0, minimatch (11.0.19) and css-what (8.1.0) past their advisories; the built cards are byte-for-byte unchanged by those. The HTML-minifying plugin hasn't caught up with Rollup 5 or the css-what fix, so `package.json` overrides those for it; TypeScript 7 waits for typescript-eslint.
 
 ## [2.2.0] - 2026-12-01
 
