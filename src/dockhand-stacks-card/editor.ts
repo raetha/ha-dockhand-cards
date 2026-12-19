@@ -5,7 +5,7 @@ import type { HaFormSchema } from '../common/ha-form-types';
 
 import type { HomeAssistant } from '../common/ha-types';
 import { getEnvironmentDevices, getRepresentativeEntityId } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
 import { stripUndefinedKeys } from '../common/config-utils';
 import { t } from '../common/i18n-editor';
 import { editorFormStyles, sortableRowStyles } from '../common/editor-styles';
@@ -139,7 +139,7 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
     return html`
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, layout: this._config.layout ?? 'rows', group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
+        .data=${{ ...showCardName(this._config), layout: this._config.layout ?? 'rows', group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
         .schema=${this._rootSchema()}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
@@ -177,7 +177,7 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
 
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, visible_badges: this._config.visible_badges ?? DEFAULT_STACKS_BADGES, show_chip_icons: this._config.show_chip_icons ?? true }}
+        .data=${{ ...showCardName(this._config), visible_badges: this._config.visible_badges ?? DEFAULT_STACKS_BADGES, show_chip_icons: this._config.show_chip_icons ?? true }}
         .schema=${this._contentSchema(representativeEntityId)}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
@@ -207,7 +207,7 @@ export class DockhandStacksCardEditor extends LitElement implements LovelaceCard
   };
 
   private _valueChanged(ev: CustomEvent<{ value: DockhandStacksCardConfig }>): void {
-    this._config = { ...ev.detail.value };
+    this._config = dropDefaultName({ ...ev.detail.value });
     fireEvent(this, 'config-changed', { config: this._config });
   }
 }

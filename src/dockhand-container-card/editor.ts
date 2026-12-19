@@ -6,7 +6,7 @@ import type { HaFormSchema } from '../common/ha-form-types';
 
 import type { EntityNameItem, HomeAssistant } from '../common/ha-types';
 import { defaultCardName, getEnvironmentDevices, getContainerDevicesForEnvironment, getEnvIdForContainerDevice, getEnvDeviceIdForEnvId, getRepresentativeEntityId } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
 import { resolveContainerEntities, getContainerDropdownOptions } from '../common/entity-resolver';
 import { t } from '../common/i18n-editor';
 import { editorFormStyles } from '../common/editor-styles';
@@ -87,7 +87,7 @@ export class DockhandContainerCardEditor extends LitElement implements LovelaceC
         icon: 'mdi:text-short',
         title: t(this._hass, 'content_section_heading'),
         schema: [
-          ...(this.cardIsEmbedded ? [] : [cardNameFieldSchema(this._config?.device_id && this._hass ? getRepresentativeEntityId(this._hass, this._config.device_id) : undefined, this._defaultName())]),
+          ...(this.cardIsEmbedded ? [] : [cardNameFieldSchema(this._config?.device_id && this._hass ? getRepresentativeEntityId(this._hass, this._config.device_id) : undefined)]),
           { name: 'icon', selector: { icon: {} } },
           { name: 'show_settings_link', default: true, selector: { boolean: {} } },
           { name: 'show_controls', default: true, selector: { boolean: {} } },
@@ -124,7 +124,7 @@ export class DockhandContainerCardEditor extends LitElement implements LovelaceC
     return html`
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, environment_device_id: envDeviceId, visible_sections: this._config.visible_sections ?? DEFAULT_CONTAINER_SECTIONS }}
+        .data=${{ ...showCardName(this._config, this._defaultName()), environment_device_id: envDeviceId, visible_sections: this._config.visible_sections ?? DEFAULT_CONTAINER_SECTIONS }}
         .schema=${this._schema(envDevices, containerOptions)}
         .computeLabel=${this._computeLabel}
         .computeHelper=${(schema: HaFormSchema) => (schema.name === 'device_id' && noContainersFound ? t(this._hass, 'no_containers_found') : '')}
@@ -192,7 +192,7 @@ export class DockhandContainerCardEditor extends LitElement implements LovelaceC
    * rather than leaving its device ID showing in the container field, and the
    * card naming a container that isn't there. */
   private _valueChanged(ev: CustomEvent<{ value: DockhandContainerCardConfig }>): void {
-    const config = { ...ev.detail.value };
+    const config = dropDefaultName({ ...ev.detail.value }, this._defaultName());
     if (this.cardIsEmbedded) {
       delete config.environment_device_id;
       fireEvent(this, 'config-changed', { config });

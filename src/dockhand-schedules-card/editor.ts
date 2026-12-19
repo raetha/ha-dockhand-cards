@@ -5,7 +5,7 @@ import type { HaFormSchema } from '../common/ha-form-types';
 
 import type { HomeAssistant } from '../common/ha-types';
 import { getEnvironmentDevices, getRepresentativeEntityId } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
 import { t } from '../common/i18n-editor';
 import { stripUndefinedKeys } from '../common/config-utils';
 import { sortableRowStyles, editorFormStyles } from '../common/editor-styles';
@@ -200,7 +200,7 @@ export class DockhandSchedulesCardEditor extends LitElement implements LovelaceC
         ? html`
             <ha-form
               .hass=${this._hass}
-              .data=${{ ...this._config, group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
+              .data=${{ ...showCardName(this._config), group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
               .schema=${rootSchema}
               .computeLabel=${this._computeLabel}
               @value-changed=${this._valueChanged}
@@ -260,7 +260,7 @@ export class DockhandSchedulesCardEditor extends LitElement implements LovelaceC
 
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, group_by: groupBy, visible_badges: resolveVisibleBadges(this._config.visible_badges, groupBy) }}
+        .data=${{ ...showCardName(this._config), group_by: groupBy, visible_badges: resolveVisibleBadges(this._config.visible_badges, groupBy) }}
         .schema=${this._contentSchema()}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
@@ -294,7 +294,7 @@ export class DockhandSchedulesCardEditor extends LitElement implements LovelaceC
   };
 
   private _valueChanged(ev: CustomEvent<{ value: DockhandSchedulesCardConfig }>): void {
-    this._config = { ...ev.detail.value };
+    this._config = dropDefaultName({ ...ev.detail.value });
     fireEvent(this, 'config-changed', { config: this._config });
   }
 }
