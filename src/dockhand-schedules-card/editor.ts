@@ -158,7 +158,7 @@ export class DockhandSchedulesCardEditor extends LitElement implements LovelaceC
         // sort_by sit at the root (_rootSchema) instead: people set them
         // right away, unlike the defaults most leave alone here.
         schema: [
-          ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId, t(this._hass, 'label_schedules'))]),
+          ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId)]),
           {
             name: '',
             type: 'grid',

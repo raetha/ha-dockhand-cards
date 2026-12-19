@@ -35,20 +35,19 @@ import type { EntityNameItem, HomeAssistant } from './ha-types';
  * and a proxy entity_id; there is no component here to bundle, maintain,
  * or keep in sync with HA's own — it doesn't exist as code we own.
  *
- * `defaultName` must match whatever `fallback` string the same card
- * passes to resolveCardName below for an unset `name` — this is purely
- * what the picker *shows* when nothing's configured yet, not something
- * that gets saved into config on its own (HA's own picker only writes a
- * value once the person actually changes something). Skipping this would
- * leave the picker looking blank/empty for a config that hasn't set
- * `name`, while the live card still correctly shows its real default —
- * a confusing mismatch between what the editor previews and what
- * actually renders, not a difference in the real default itself.
+ * `defaultName` is what the picker *shows* for an unset `name` (HA's own
+ * picker only writes a value once the person changes something), so it's
+ * given only when it's exactly the card's real default: a card named
+ * after its device passes `[{ type: 'device' }]`. A card whose default is
+ * composed from its environments and type ("Nebula — Containers",
+ * "Containers") passes none, and the picker stays empty until a name is
+ * chosen: a Device item there would read as part of a name the card
+ * doesn't show, and adding to it would keep it.
  */
-export function cardNameFieldSchema(entityId: string | undefined, defaultName: string | EntityNameItem | EntityNameItem[]): HaFormSchema {
+export function cardNameFieldSchema(entityId: string | undefined, defaultName?: string | EntityNameItem | EntityNameItem[]): HaFormSchema {
   return {
     name: 'name',
-    selector: { entity_name: { entity_id: entityId, default_name: defaultName } }
+    selector: { entity_name: { entity_id: entityId, ...(defaultName !== undefined ? { default_name: defaultName } : {}) } }
   };
 }
 

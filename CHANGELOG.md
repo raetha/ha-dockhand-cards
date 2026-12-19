@@ -15,6 +15,10 @@ and [Unreleased] is the notes of the current test build.
 - **Layout: Chips** for the Stacks and Containers cards, and the Overview's stacks and containers ([#139](https://github.com/raetha/ha-dockhand-cards/issues/139)): each item a small pill tinted in its status color, as many to a line as fit, for a much shorter list. Status icons show by default (they can be turned off); a running container with a healthcheck shows its health. Tap to open, hover for the details a row shows.
 - The dashboard's overview shows the Dockhand version as a badge, with Dockhand's ship, one for each Dockhand when it covers several; with a single environment, its page shows it. Needs ha-dockhand 2.3 or later, which adds the version sensor and the icon.
 
+### Fixed
+
+- The Name field of the Containers, Stacks, Updates, Schedules and Vulnerabilities card editors no longer shows **Device** as already chosen when no name is set: those cards' default names come from their environments and type, so the field now stays empty until you choose a name, and adding to it no longer keeps a Device you didn't pick.
+
 ### Internal
 
 - The README links its own files relatively, so the Marketplace shows them from the version you're looking at (a test build included), not only once they reach `main`.

@@ -91,3 +91,18 @@ describe('Chips in the editors and the Overview', () => {
     expect(deep(el, '.chip').length).toBeGreaterThan(0);
   });
 });
+
+describe('Layout defaults in the editors', () => {
+  for (const card of ['containers', 'stacks']) {
+    it(`${card}: an existing card shows Rows and the chip icons as on, as it behaves`, async () => {
+      const el = await mount<Lit>(`dockhand-${card}-card-editor`, {}, harnessHass());
+      await rendered(el);
+      const data = deep(el, 'ha-form').map((f) => (f as unknown as { data: Record<string, unknown> }).data);
+      expect(data.some((d) => d.layout === 'rows')).toBe(true);
+      const chipped = await mount<Lit>(`dockhand-${card}-card-editor`, { layout: 'chips' }, harnessHass());
+      await rendered(chipped);
+      const chipData = deep(chipped, 'ha-form').map((f) => (f as unknown as { data: Record<string, unknown> }).data);
+      expect(chipData.some((d) => d.show_chip_icons === true)).toBe(true);
+    });
+  }
+});

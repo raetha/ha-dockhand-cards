@@ -66,7 +66,7 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
         icon: 'mdi:text-short',
         title: t(this._hass, 'content_section_heading'),
         schema: [
-          ...(this.hideTitle ? [] : [cardNameFieldSchema(this._representativeEntityId(), [{ type: 'device' }])]),
+          ...(this.hideTitle ? [] : [cardNameFieldSchema(this._representativeEntityId())]),
           { name: 'hide_when_no_updates', default: false, selector: { boolean: {} } }
         ]
       }

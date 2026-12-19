@@ -125,7 +125,7 @@ export class DockhandContainersCardEditor extends LitElement implements Lovelace
         icon: 'mdi:text-short',
         title: t(this._hass, 'content_section_heading'),
         schema: [
-          ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId, [{ type: 'device' }])]),
+          ...(this.hideTitle ? [] : [cardNameFieldSchema(representativeEntityId)]),
           { name: 'show_settings_link', default: true, selector: { boolean: {} } },
           // Chips show no row details, so their choice goes; whether the
           // chips show status icons takes its place.
@@ -159,7 +159,7 @@ export class DockhandContainersCardEditor extends LitElement implements Lovelace
     return html`
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
+        .data=${{ ...this._config, layout: this._config.layout ?? 'rows', group_by: this._config.group_by ?? (this.cardIsEmbedded ? 'none' : 'environment') }}
         .schema=${this._rootSchema()}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
@@ -197,7 +197,7 @@ export class DockhandContainersCardEditor extends LitElement implements Lovelace
 
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, visible_badges: this._config.visible_badges ?? DEFAULT_CONTAINERS_BADGES }}
+        .data=${{ ...this._config, visible_badges: this._config.visible_badges ?? DEFAULT_CONTAINERS_BADGES, show_chip_icons: this._config.show_chip_icons ?? true }}
         .schema=${this._contentSchema(representativeEntityId)}
         .computeLabel=${this._computeLabel}
         @value-changed=${this._valueChanged}
