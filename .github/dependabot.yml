@@ -18,3 +18,8 @@ updates:
       # propose the typescript 7.x bump normally.
       - dependency-name: "typescript"
         versions: [">=7.0.0"]
+      # @lit-labs/rollup-plugin-minify-html-literals 0.2.0 accepts rollup up
+      # to 4 (its peer range), so rollup 5 fails `npm ci`. Remove this once
+      # a release of it allows rollup 5.
+      - dependency-name: "rollup"
+        versions: [">=5.0.0"]

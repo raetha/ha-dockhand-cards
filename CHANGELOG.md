@@ -10,6 +10,8 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+A compact **Chips** layout for the Stacks and Containers cards, the Dockhand version on the dashboard, and fixes to the Name field in the card editors. Nothing to do before upgrading; the version badge needs ha-dockhand 2.3.
+
 ### Added
 
 - **Layout: Chips** for the Stacks and Containers cards, and the Overview's stacks and containers ([#139](https://github.com/raetha/ha-dockhand-cards/issues/139)): each item a small pill tinted in its status color, as many to a line as fit, for a much shorter list. Status icons show by default (they can be turned off); a running container with a healthcheck shows its health. Tap to open; hover for the details, or press and hold to show the item's row. **Row details** chooses what both show.
@@ -17,14 +19,15 @@ and [Unreleased] is the notes of the current test build.
 
 ### Fixed
 
-- The Name field of the Containers, Stacks, Updates, Schedules and Vulnerabilities card editors no longer shows **Device** (or **Device** and **Entity**) as already chosen when no name is set: those cards' default names come from their environments and type, so the field stays empty until you choose a name, and adding to it no longer keeps parts you didn't pick. Leaving the field at its default, or clearing it, writes no name to the card's YAML.
+- The Name field of the Containers, Stacks, Updates, Schedules and Vulnerabilities card editors no longer shows **Device** (or **Device** and **Entity**) as already chosen when no name is set: those cards' default names come from their environments and type, so the field stays empty until you choose a name, and adding to it no longer keeps parts you didn't pick. The Environment card's shows just **Device**, its real default. Leaving the field at its default, or clearing it, writes no name to the card's YAML.
+- A container being removed shows its own icon, in Dockhand's neutral color, instead of a question mark, and the Containers card's state filter can pick it.
 
 ### Internal
 
-- The screenshot harness gives each environment containers and stacks of its own, so multi-environment screenshots don't repeat names, and Aurora's cover every container state, health status and stack status; the chips screenshots show Aurora.
+- The screenshot harness gives each environment containers and stacks of its own, so multi-environment screenshots don't repeat names, and Aurora's cover most container states and every health status and stack status; the chips screenshots show Aurora.
 - The README links its own files relatively, so the Marketplace shows them from the version you're looking at (a test build included), not only once they reach `main`.
 - The README shows Dockhand's own SVG logo, which stays sharp at any size.
-- Development dependencies updated: Rollup 4.71.1, @rollup/plugin-replace 6.1.0, @rollup/plugin-typescript 12.4.0, typescript-eslint 8.75.0, jsdom 31.2.0, actions/setup-node 7.2.0, and minimatch past its advisory (11.0.11); the built cards are byte-for-byte unchanged by those.
+- Development dependencies updated: Rollup 4.71.1, @rollup/plugin-node-resolve 16.1.0, @rollup/plugin-replace 6.1.0, @rollup/plugin-terser 1.1.0, @rollup/plugin-typescript 12.4.0, typescript-eslint 8.76.0, ESLint 10.17.0, jsdom 31.3.0, home-assistant-js-websocket 9.11.0, actions/setup-node 7.2.0, and minimatch past its advisory (11.0.11); the built cards are byte-for-byte unchanged by those. Rollup 5 waits for the HTML-minifying plugin to accept it, as TypeScript 7 waits for typescript-eslint.
 
 ## [2.2.0] - 2026-12-01
 
