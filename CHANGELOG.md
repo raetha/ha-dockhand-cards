@@ -10,6 +10,8 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-19
+
 A compact **Chips** layout for the Stacks and Containers cards, the Dockhand version on the dashboard, and fixes to the Name field in the card editors. Nothing to do before upgrading; the version badge needs ha-dockhand 2.3.
 
 ### Added
@@ -777,7 +779,8 @@ so a user's own icon customization is reflected automatically.
   from `hass.language`. Custom mode's section-checkbox labels specifically are English-only for
   now — see `docs/BACKLOG.md`.
 
-[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...HEAD
+[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.0...HEAD
+[2.3.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.0.0...2.1.0
 [2.0.0]: https://github.com/raetha/ha-dockhand-cards/compare/v1.5.1...2.0.0
