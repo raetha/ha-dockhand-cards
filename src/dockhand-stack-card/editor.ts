@@ -6,7 +6,7 @@ import type { HaFormSchema } from '../common/ha-form-types';
 
 import type { EntityNameItem, HomeAssistant } from '../common/ha-types';
 import { defaultCardName, getEnvironmentDevices, getStackDevicesForEnvironment, getEnvIdForStackDevice, getEnvDeviceIdForEnvId, getRepresentativeEntityId } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
 import { resolveStackEntities, getStackDropdownOptions } from '../common/entity-resolver';
 import { t } from '../common/i18n-editor';
 import { editorFormStyles } from '../common/editor-styles';
@@ -89,7 +89,7 @@ export class DockhandStackCardEditor extends LitElement implements LovelaceCardE
         icon: 'mdi:text-short',
         title: t(this._hass, 'content_section_heading'),
         schema: [
-          ...(this.cardIsEmbedded ? [] : [cardNameFieldSchema(this._config?.device_id && this._hass ? getRepresentativeEntityId(this._hass, this._config.device_id) : undefined, this._defaultName())]),
+          ...(this.cardIsEmbedded ? [] : [cardNameFieldSchema(this._config?.device_id && this._hass ? getRepresentativeEntityId(this._hass, this._config.device_id) : undefined)]),
           { name: 'icon', selector: { icon: {} } },
           { name: 'show_settings_link', default: true, selector: { boolean: {} } },
           { name: 'show_controls', default: true, selector: { boolean: {} } },
@@ -126,7 +126,7 @@ export class DockhandStackCardEditor extends LitElement implements LovelaceCardE
     return html`
       <ha-form
         .hass=${this._hass}
-        .data=${{ ...this._config, environment_device_id: envDeviceId, visible_sections: this._config.visible_sections ?? DEFAULT_STACK_SECTIONS }}
+        .data=${{ ...showCardName(this._config, this._defaultName()), environment_device_id: envDeviceId, visible_sections: this._config.visible_sections ?? DEFAULT_STACK_SECTIONS }}
         .schema=${this._schema(envDevices, stackOptions)}
         .computeLabel=${this._computeLabel}
         .computeHelper=${(schema: HaFormSchema) => (schema.name === 'device_id' && noStacksFound ? t(this._hass, 'no_stacks_found') : '')}
@@ -194,7 +194,7 @@ export class DockhandStackCardEditor extends LitElement implements LovelaceCardE
    * rather than leaving its device ID showing in the stack field, and the
    * card naming a stack that isn't there. */
   private _valueChanged(ev: CustomEvent<{ value: DockhandStackCardConfig }>): void {
-    const config = { ...ev.detail.value };
+    const config = dropDefaultName({ ...ev.detail.value }, this._defaultName());
     if (this.cardIsEmbedded) {
       delete config.environment_device_id;
       fireEvent(this, 'config-changed', { config });

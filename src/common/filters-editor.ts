@@ -61,7 +61,7 @@ const CONTAINER_STATE: FilterField = {
   key: 'state',
   label: 'filter_state',
   options: (hass) => [
-    ...states('container_state', ['running', 'paused', 'restarting', 'created'])(hass),
+    ...states('container_state', ['running', 'paused', 'restarting', 'removing', 'created'])(hass),
     { value: 'exited_ok', label: t(hass, 'filter_option_exited_ok') },
     { value: 'exited_error', label: t(hass, 'filter_option_exited_error') },
     ...states('container_state', ['dead'])(hass)

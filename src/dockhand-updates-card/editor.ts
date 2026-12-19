@@ -5,7 +5,7 @@ import type { HaFormSchema } from '../common/ha-form-types';
 
 import type { HomeAssistant } from '../common/ha-types';
 import { getEnvironmentDevices, getRepresentativeEntityId } from '../common/device-utils';
-import { cardNameFieldSchema } from '../common/card-name';
+import { cardNameFieldSchema, dropDefaultName, showCardName } from '../common/card-name';
 import { stripUndefinedKeys } from '../common/config-utils';
 import { t } from '../common/i18n-editor';
 import { sortableRowStyles, editorFormStyles } from '../common/editor-styles';
@@ -66,7 +66,7 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
         icon: 'mdi:text-short',
         title: t(this._hass, 'content_section_heading'),
         schema: [
-          ...(this.hideTitle ? [] : [cardNameFieldSchema(this._representativeEntityId(), [{ type: 'device' }])]),
+          ...(this.hideTitle ? [] : [cardNameFieldSchema(this._representativeEntityId())]),
           { name: 'hide_when_no_updates', default: false, selector: { boolean: {} } }
         ]
       }
@@ -91,7 +91,7 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
         ? html`
             <ha-form
               .hass=${this._hass}
-              .data=${{ ...this._config, group_by: this._config.group_by ?? 'environment' }}
+              .data=${{ ...showCardName(this._config), group_by: this._config.group_by ?? 'environment' }}
               .schema=${rootSchema}
               .computeLabel=${this._computeLabel}
               @value-changed=${this._valueChanged}
@@ -126,7 +126,7 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
 
       <ha-form
         .hass=${this._hass}
-        .data=${this._config}
+        .data=${showCardName(this._config)}
         .schema=${this._contentSchema()}
         .computeLabel=${this._computeLabel}
         .computeHelper=${this._computeHelper}
@@ -207,7 +207,7 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
   }
 
   private _valueChanged(ev: CustomEvent<{ value: DockhandUpdatesCardConfig }>): void {
-    this._applyValueChange({ ...ev.detail.value });
+    this._applyValueChange(dropDefaultName({ ...ev.detail.value }));
   }
 }
 

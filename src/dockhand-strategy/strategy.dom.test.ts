@@ -145,6 +145,54 @@ describe('Dockhand dashboard strategy', () => {
     expect(DockhandEnvironmentViewStrategy.shouldRegenerate(view, off, hass)).toBe(true);
   });
 
+  it('shows the Dockhand version as a badge on the overview, one for each Dockhand, named when there are several', async () => {
+    const hass = harnessHass();
+    const badge = { type: 'entity', entity: 'sensor.dockhand_dockhand_local_version' };
+    const [overview] = await dashboard({}, hass);
+    expect((overview as View & { badges?: Card[] }).badges).toEqual([badge]);
+
+    // A second Dockhand, with its own device and version.
+    const two = harnessHass();
+    two.devices.env_3 = { ...two.devices.env_3, config_entry_id: 'other' };
+    two.devices.inst_other = { ...two.devices.instance, id: 'inst_other', config_entry_id: 'other', identifiers: [['dockhand', 'other_instance']], name: 'Lab' };
+    two.entities['sensor.lab_version'] = { ...two.entities['sensor.dockhand_dockhand_local_version'], entity_id: 'sensor.lab_version', device_id: 'inst_other' };
+    const [both] = await dashboard({}, two);
+    expect((both as View & { badges?: Card[] }).badges).toEqual([
+      { ...badge, show_name: true, name: 'Dockhand (dockhand.local)' },
+      { type: 'entity', entity: 'sensor.lab_version', show_name: true, name: 'Lab' }
+    ]);
+    // Limited to one Dockhand, just its own, unnamed.
+    const [lab] = await dashboard({ config_entry_id: 'other', exclude_device_ids: ['env_4'] }, two);
+    expect(lab.strategy).toMatchObject({ device_id: 'env_3', alone: true });
+
+    // An older ha-dockhand has no version sensor: no badges, and adding it
+    // rebuilds the dashboard.
+    const entities = { ...hass.entities };
+    delete entities['sensor.dockhand_dockhand_local_version'];
+    const older = { ...hass, entities } as HomeAssistant;
+    const [plain] = await dashboard({}, older);
+    expect((plain as View & { badges?: Card[] }).badges).toBeUndefined();
+    expect(DockhandDashboardStrategy.shouldRegenerate({}, older, hass)).toBe(true);
+  });
+
+  it('puts the Dockhand version first among a single environment’s badges, the page being the whole dashboard', async () => {
+    const hass = harnessHass();
+    const [view] = await dashboard({ exclude_device_ids: ['env_2', 'env_3', 'env_4'] }, hass);
+    const page = (await DockhandEnvironmentViewStrategy.generate(view.strategy as DockhandEnvironmentViewConfig, hass)) as { badges: Card[] };
+    expect(page.badges.map((b) => b.entity)).toEqual([
+      'sensor.dockhand_dockhand_local_version',
+      'sensor.nebula_host_platform',
+      'sensor.nebula_uptime',
+      'sensor.nebula_hawser_agent_version',
+      'sensor.nebula_host_docker_version'
+    ]);
+    // With an overview, the environment pages leave it to the overview.
+    const [, ...tabs] = await dashboard({}, hass);
+    const nebula = tabs.find((t) => t.title === 'Nebula')!;
+    const own = (await DockhandEnvironmentViewStrategy.generate(nebula.strategy as DockhandEnvironmentViewConfig, hass)) as { badges: Card[] };
+    expect(own.badges.map((b) => b.entity)).not.toContain('sensor.dockhand_dockhand_local_version');
+  });
+
   it('suggests a title and icon, and has a settings editor', async () => {
     expect(DockhandDashboardStrategy.getCreateSuggestions()).toEqual({ title: 'Dockhand', icon: 'mdi:docker' });
     expect(((await DockhandDashboardStrategy.getConfigElement()) as unknown as HTMLElement).localName).toBe('dockhand-dashboard-strategy-editor');
@@ -395,13 +443,12 @@ describe('Dockhand dashboard settings', () => {
     el!.remove();
     const hass = harnessHass();
     hass.devices.env_3 = { ...hass.devices.env_3, config_entry_id: 'other' };
-    // The other Dockhand's instance device, named after its entry; the
-    // harness's own has none, so it's named by its host.
+    // Each Dockhand by its own device's name.
     hass.devices.inst_other = { ...hass.devices.env_3, id: 'inst_other', identifiers: [['dockhand', 'other_instance']], name: 'dockhand2', name_by_user: null };
     const { seen } = await mount({}, hass);
     const form = root().querySelector('ha-form:not(.badges)') as HTMLElement & { schema: { selector: { select: { options: { value: string; label: string }[] } } }[] };
     expect(form.schema[0].selector.select.options.map((o) => o.value)).toEqual(['', hass.devices.env_1.config_entry_id, 'other']);
-    expect(form.schema[0].selector.select.options.slice(1).map((o) => o.label)).toEqual(['dockhand.local:3000', 'dockhand2']);
+    expect(form.schema[0].selector.select.options.slice(1).map((o) => o.label)).toEqual(['Dockhand (dockhand.local)', 'dockhand2']);
     form.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { config_entry_id: 'other' } } }));
     expect(seen.pop()).toEqual({ type: 'custom:dockhand', config_entry_id: 'other' });
     form.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { config_entry_id: '' } } }));
