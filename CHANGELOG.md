@@ -10,6 +10,10 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+### Fixed
+
+- When Dockhand runs as a Home Assistant app that opens inside Home Assistant, the cards' Dockhand links open the app's page there instead of an address no browser can reach (with ha-dockhand 2.3.1). Home Assistant opens an app at its start, so they land on Dockhand's dashboard rather than the exact page.
+
 ## [2.3.0] - 2026-12-19
 
 A compact **Chips** layout for the Stacks and Containers cards, the Dockhand version on the dashboard, and fixes to the Name field in the card editors. Nothing to do before upgrading; the version badge needs ha-dockhand 2.3.

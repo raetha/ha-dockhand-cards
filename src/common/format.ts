@@ -90,6 +90,13 @@ export function barColorClass(percent: number): 'ok' | 'warn' | 'error' {
   return 'ok';
 }
 
+/** ha-dockhand's link when Dockhand runs as a Home Assistant app:
+ * `homeassistant://app/<slug>`, Home Assistant's own page for the app
+ * (ha-dockhand's app_link.py). Home Assistant opens an app at its start
+ * whatever follows the slug, so it's the base of every link, and links to
+ * a Dockhand page land on its dashboard. */
+const APP_LINK = /^homeassistant:\/\/app\/([^/?#]+)/;
+
 /**
  * Derives Dockhand's base origin from any device's configuration_url (which
  * always points somewhere under that same origin — /settings, /images,
@@ -99,11 +106,27 @@ export function barColorClass(percent: number): 'ok' | 'warn' | 'error' {
  */
 export function getDockhandBaseUrl(configurationUrl: string | null | undefined): string | null {
   if (!configurationUrl) return null;
+  const app = APP_LINK.exec(configurationUrl);
+  if (app) return app[0];
   try {
-    return new URL(configurationUrl).origin;
+    const origin = new URL(configurationUrl).origin;
+    // A scheme a browser doesn't know has no origin ("null").
+    return origin === 'null' ? null : origin;
   } catch {
     return null;
   }
+}
+
+/** Opens a Dockhand link: an app link as a page of Home Assistant, in the
+ * same window (Home Assistant's own navigation); any other in a new tab. */
+export function openDockhandLink(href: string): void {
+  const app = APP_LINK.exec(href);
+  if (!app) {
+    window.open(href, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  history.pushState(null, '', `/app/${app[1]}`);
+  window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
 }
 
 /**
@@ -124,6 +147,8 @@ export function getDockhandBaseUrl(configurationUrl: string | null | undefined):
  * class this sidesteps.
  */
 export function getInstanceLabel(configurationUrl: string | null | undefined): string | null {
+  const app = configurationUrl ? APP_LINK.exec(configurationUrl) : null;
+  if (app) return app[1];
   const origin = getDockhandBaseUrl(configurationUrl);
   if (!origin) return null;
   try {
