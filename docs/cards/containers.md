@@ -8,6 +8,8 @@ environments_order: [] # environment display order; all environments are include
 exclude_device_ids: [] # environments to leave out
 name: null # optional — Composed or Custom, same as every other card's Name field
 show_settings_link: true # link to view containers in Dockhand
+layout: rows # rows | chips (a small pill each, as many to a line as fit)
+show_chip_icons: true # chips only: each chip's status icon
 visible_badges: [health, updates, cpu, memory, tags] # per-row details; add `environment` for an environment pill, `vulnerabilities` for each container's findings, `controls` for the Container card's buttons
 group_by: environment # none | environment | status
 sort_by: name # name | status | cpu | memory (highest first) | vulnerabilities (most severe first)
@@ -24,6 +26,21 @@ The row details line up in columns down the card, one for each detail shown that
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="../images/containers-list-light.png">
   <img src="../images/containers-list.png" alt="Containers card" width="420">
+</picture>
+
+
+## Chips
+
+**Layout: Chips** shows each container as a small pill instead of a row, as many to a line as the card's width allows, so a wide card takes a line or two and a narrow one more. Each chip is tinted in its status color, the same colors and icons the rows use, and a running container with a healthcheck shows its health instead (healthy, unhealthy or starting), since that's the closer look at whether it's working. The status icon is there by default so a state isn't told by color alone; **Show status icons on chips** turns it off. Tap a chip to open it, as you would a row; on a computer, hovering shows its state and the text of the row details you've chosen. Press and hold a chip (or right-click it, or press the menu key or Shift+F10) to show its row under the chips, with the **Row details** you've chosen; Escape, a tap elsewhere or holding it again closes it. With chips, **Row details** chooses what those show, and the editor adds the icons setting beside it. Grouping, sorting, filters and **Always show problems** work the same. The Overview card takes it as `containers_layout` and `containers_show_chip_icons`.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/containers-chips-light.png">
+  <img src="../images/containers-chips.png" alt="Containers card as chips" width="420">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../images/containers-chips-held-light.png">
+  <img src="../images/containers-chips-held.png" alt="A held chip showing its container's row" width="420">
 </picture>
 
 ## Vulnerabilities

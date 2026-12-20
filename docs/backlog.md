@@ -17,6 +17,7 @@ Ideas and gaps already evaluated and deliberately deferred or rejected, and why 
 - **A setting to hide a stack's tags on its containers**, like Dockhand's own per-browser one. Only if asked (2026-11-20).
 - **Grouping by Dockhand tag** on the Containers and Stacks cards (filtering by tag shipped in 2.0.0). A row can have several tags, so it would appear in several groups; not attempted yet.
 - **Filter option B (add-a-filter rows)** if cards gain many more filters: Raetha likes it better in the long run; 2.0.0 ships option A (every filter listed) since `ha-form` can't model rows that choose their own field.
+- **A grid layout** beside rows and chips (#139 proposed `layout: grid` with 2, 3 or 4 columns, each cell a cut-down row). Deferred 2026-12-18: chips already wrap to the card's width, so a grid would add only column alignment. If revisited: reuse the chips' rendering, fit the columns to the width rather than a fixed count, and expect more than two columns to raise symmetry questions (a last row only partly filled, cells as wide as the longest name) that the owner thinks would be annoying to get right.
 
 ## Cross-card
 

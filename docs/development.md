@@ -11,7 +11,7 @@ The canonical guide for working on this repo. How the cards work and why is in [
 | `src/common/` | Shared code: entity and device resolution, formatting, translations, styles |
 | `scripts/release.mjs` | Changelog check, release notes and test-build versions, used by CI |
 | `scripts/screenshot-harness/` | Renders the built cards against mock data: the screenshots in the README and user docs, and the accessibility check |
-| `docs/cards/`, `docs/dashboard.md` | User docs: each card's options and details, choosing environments and filtering (`lists.md`), and the Dockhand dashboard. The README keeps one screenshot and a sentence per card and links here with full `main` URLs, since the Marketplace shows only the README |
+| `docs/cards/`, `docs/dashboard.md` | User docs: each card's options and details, choosing environments and filtering (`lists.md`), and the Dockhand dashboard. The README keeps one screenshot and a sentence per card and links here with relative links, which GitHub and the Marketplace both resolve against the version shown |
 | `docs/` | This guide, architecture, quality checklist, editor design, styling reference, backlog, audits |
 | `.github/workflows/build.yml` | All of CI: checks, releases, test builds (see "What CI does") |
 
@@ -82,6 +82,11 @@ Home Assistant's translation system only covers backend strings (an integration'
 - **State words** (`running`, `healthy`, `synced`, schedule types, event actions…) go through `stateLabel()` in `src/common/state-label.ts`. Pass the entity when the word is its state, so Home Assistant's own translation from ha-dockhand is used when there is one.
 - **Numbers, sizes, percentages and times** go through `src/common/format.ts`.
 - **Add a new string to every locale in the same pass.** `src/common/i18n.test.ts` fails on a missing or empty string, or a `{placeholder}` that doesn't match English.
+- **A contributed language or correction is theirs:** never regenerate or "improve" its existing strings by machine; machine-translate only what's new (a new key, or English reworded enough that the old translation no longer fits), and say which contributed languages got such strings in the pull request and changelog. ha-dockhand's `docs/development.md` → "Contributed translations" works the same way. Record each contribution here:
+
+  | Code | Language | From | Notes |
+  |---|---|---|---|
+  | | | | None yet: every language here is machine-translated |
 
 ## Accessibility and colors
 
@@ -100,6 +105,7 @@ Home Assistant's translation system only covers backend strings (an integration'
 `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/). Every change adds a line under `## [Unreleased]`, written for people installing the cards:
 
 - Describe the net user-facing difference, not the development journey. A bug introduced and fixed within the same unreleased cycle gets no entry.
+- Credit contributors: a change taken from someone else's pull request (or a fix they supplied in an issue) names them in its line, `thanks to @login ([#N](link))`, since the release squash and `dev`'s reset to `main` can drop their commit from history, and GitHub lists everyone the release notes mention as its contributors.
 - Changes with no user-facing effect (dependency updates, test or build tooling, the screenshot harness) get a short line under `### Internal` saying what changed and why.
 - One line per paragraph or list item, in every Markdown file: the renderer wraps it. GitHub's release pages turn each line break into a visible one. CI checks it (`python3 scripts/markdown.py --check`; without `--check` it joins the lines; the same script as ha-dockhand's).
 - Open with a summary: a few sentences under the version heading, before the first `###` section, saying why the release matters (its aims or highlights) and what to do before upgrading if anything is breaking. Rewrite it as the release takes shape; a small release may need only a sentence.
@@ -139,7 +145,7 @@ Day to day:
 Releasing (the owner decides when):
 
 1. Open a release pull request from `dev` into `main` titled "Dockhand Cards X.Y.Z". In it: rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` with a fresh empty `## [Unreleased]` above, update the compare links at the bottom of `CHANGELOG.md`, and check `package.json`'s version is still the right one for what's in the release. The body is the new changelog section.
-2. Squash-merge it. CI tags `X.Y.Z` (no leading "v": HACS shows tag names; releases up to 1.5.1 are tagged `vX.Y.Z`), publishes the release with the built files attached and the changelog section as notes, deletes the test builds, and resets `dev` to `main` (sync-dev: when `dev` holds nothing that wasn't released, whether the pull request came from `dev` or from a release branch off it).
+2. Squash-merge it, keeping GitHub's `Co-authored-by:` lines in the commit message so contributors stay in `main`'s history. CI tags `X.Y.Z` (no leading "v": HACS shows tag names; releases up to 1.5.1 are tagged `vX.Y.Z`), publishes the release with the built files attached and the changelog section as notes, deletes the test builds, and resets `dev` to `main` (sync-dev: when `dev` holds nothing that wasn't released, whether the pull request came from `dev` or from a release branch off it).
 
 Nothing else is needed: no tags pushed by hand, no version scripts. The release is created by CI, so a version is released exactly once, when its tag doesn't exist yet. CI refuses a pull request into `main` whose version has no dated changelog section, so an undated release can't merge (a merge into `main` that releases nothing needs `dev` back on the released version).
 
