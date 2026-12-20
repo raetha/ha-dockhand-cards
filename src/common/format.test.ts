@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { formatBytes, barColorClass, formatRelativeTime, getInstanceLabel, numericState, bytesState, memoryParts, formatPercent } from './format';
+import { formatBytes, barColorClass, formatRelativeTime, getDockhandBaseUrl, getInstanceLabel, numericState, bytesState, memoryParts, formatPercent } from './format';
 
 describe('numericState', () => {
   it('parses a numeric state, including zero and negatives', () => {
@@ -85,6 +85,17 @@ describe('barColorClass', () => {
     expect(barColorClass(89.9)).toBe('warn');
     expect(barColorClass(90)).toBe('error');
     expect(barColorClass(100)).toBe('error');
+  });
+});
+
+describe('Dockhand running as a Home Assistant app', () => {
+  const app = 'homeassistant://app/008b33df_dockhand';
+  it('keeps the app link as the base and the slug as the label', () => {
+    expect(getDockhandBaseUrl(`${app}/settings?tab=environments&edit=2`)).toBe(app);
+    expect(getDockhandBaseUrl(app)).toBe(app);
+    expect(getInstanceLabel(`${app}/stacks`)).toBe('008b33df_dockhand');
+    // Any other scheme a browser doesn't know has no base.
+    expect(getDockhandBaseUrl('homeassistant://config/integrations')).toBeNull();
   });
 });
 
