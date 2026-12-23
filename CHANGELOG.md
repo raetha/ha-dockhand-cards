@@ -10,6 +10,10 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+## [2.3.1] - 2026-12-23
+
+Links for a Dockhand that runs as a Home Assistant app. Nothing to do before upgrading; it needs ha-dockhand 2.3.1 for those links.
+
 ### Fixed
 
 - When Dockhand runs as a Home Assistant app that opens inside Home Assistant, the cards' Dockhand links open the app's page there instead of an address no browser can reach (with ha-dockhand 2.3.1). Home Assistant opens an app at its start, so they land on Dockhand's dashboard rather than the exact page.
@@ -788,7 +792,8 @@ so a user's own icon customization is reflected automatically.
   from `hass.language`. Custom mode's section-checkbox labels specifically are English-only for
   now — see `docs/BACKLOG.md`.
 
-[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.0...HEAD
+[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.1...HEAD
+[2.3.1]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...2.2.0
 [2.1.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.0.0...2.1.0
