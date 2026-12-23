@@ -16,6 +16,7 @@ and [Unreleased] is the notes of the current test build.
 
 ### Internal
 
+- The README's badge row gains a **Downloads** badge (release downloads, which is how the Marketplace installs the cards), and the build badge is named **Build**.
 - Development dependencies updated: Rollup 5.2.1, typescript-eslint 8.77.0 and globals 17.15.1; the built cards are byte-for-byte unchanged by those.
 
 ## [2.3.0] - 2026-12-19
