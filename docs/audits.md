@@ -15,6 +15,10 @@ Quality, security and housekeeping reviews of the cards, their tooling and CI. R
 9. **Leftovers:** finished experiments, backward compatibility nobody needs (see `docs/backlog.md`'s 2.0.0 items), unused code, stale comments and docs (`CLAUDE.md`, `docs/development.md`, the README).
 10. **Record it:** a dated section below, and changelog lines for anything users notice.
 
+## 2026-12-22: release check for 2.3.1
+
+A patch release three days after the full review for 2.3.0, so a check of what changed since rather than the whole checklist again. The one change is Home Assistant app links (#154, #155). No open pull requests; Rollup 5.2.1, typescript-eslint 8.77.0 (still TypeScript below 6.1) and globals 17.15.1 taken, bundle unchanged; `npm audit` clean; the minify plugin still asks for Rollup 4 and its svgo still for css-what 7, so their overrides stay. Dockhand 1.0.62 changes nothing the cards read (the integration's review covers it). `npm run verify` passes.
+
 ## 2026-12-19: final review for 2.3.0
 
 Every checklist step, with ha-dockhand reviewed alongside (its own `docs/audits.md`).
