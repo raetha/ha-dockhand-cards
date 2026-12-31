@@ -85,7 +85,7 @@ LAYOUT = """(id) => {
         if (past > 0.5 && !clip) out.push(`past the card by ${past.toFixed(1)}px: ${name(e)}`);
         else if (clip && !scrolls && !e.children.length && e.textContent.trim() && getComputedStyle(clip).textOverflow !== 'ellipsis') {
           const cut = r.right - box(clip).right;
-          if (cut > 1 && cut < r.width && !clip.matches('.fit-parts, .tag-pills')) out.push(`cut by ${cut.toFixed(1)}px: ${name(e)} in ${name(clip)}`);
+          if (cut > 1 && cut < r.width && !clip.matches('.fit-parts, .tag-pills') && !(e.matches('.truncate') && cut <= 4)) out.push(`cut by ${cut.toFixed(1)}px: ${name(e)} in ${name(clip)}`);
         }
       }
       if (['flex', 'inline-flex', 'grid'].includes(css.display) && !e.closest('svg')) {

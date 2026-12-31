@@ -77,9 +77,8 @@ jobs:
           "$py" compare.py out-base out-dist
           echo "== docs/images against this branch"
           "$py" compare.py ../../docs/images out-dist
-          mkdir few-docs few-dist
-          for name in env-standard dashboard-overview-light; do cp ../../docs/images/$name.png few-docs; cp out-dist/$name.png few-dist; done
-          "$py" compare.py few-docs few-dist --show
+          echo "== images"
+          for f in ../../docs/images/*.png; do n=$(basename "$f"); [ -f "out-dist/$n" ] && echo "PNG $n $(base64 -w0 "out-dist/$n")" || echo "not taken: $n"; done
 
       - name: Extremes, released then this branch
         if: always()
