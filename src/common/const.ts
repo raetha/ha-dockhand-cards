@@ -18,16 +18,15 @@ export const CARD_VERSION = '__CARD_VERSION__';
  * surface (it drives strings.json/icons.json and is stable across
  * refactors).
  *
- * If ha-dockhand ever renames one of these, bump MIN_INTEGRATION_HINT below
- * and add a migration note to the README rather than silently breaking.
+ * If ha-dockhand ever renames one of these, accept both names for as long as
+ * the older ha-dockhand is supported (see README's requirements).
  */
 export const ENV_TRANSLATION_KEYS = {
   online: 'online',
   cpuUsage: 'cpu_usage',
   memoryUsage: 'memory_usage',
   containers: 'containers',
-  // ha-dockhand 2.0+: what were the containers and stacks sensors'
-  // attributes, each its own sensor.
+  // ha-dockhand 2.0+.
   containersRunning: 'containers_running',
   containersStopped: 'containers_stopped',
   containersPaused: 'containers_paused',

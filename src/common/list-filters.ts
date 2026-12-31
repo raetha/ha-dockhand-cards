@@ -81,7 +81,6 @@ export function containerFilters<Row>(deviceIdOf: (row: Row) => string | undefin
   };
 }
 
-
 /** The line under a filtered list saying how many rows filters hide, unless
  * the card turns it off (`show_filtered_count: false`). */
 export function renderFilteredNote(hass: HomeAssistant, hidden: number, show: boolean | undefined): TemplateResult | typeof nothing {

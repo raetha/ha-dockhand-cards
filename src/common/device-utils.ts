@@ -4,18 +4,41 @@ import { getInstanceLabel } from './format';
 import type { DeviceRegistryEntry, HomeAssistant } from './ha-types';
 import { entitiesOnDevice } from './registry-index';
 
-// ha-dockhand's environment device identifier format:
-//   Pre-1.9.0:  env_{env_id}                          (e.g. "env_1")
-//   Post-1.9.0: {entry_id}_env_{env_id}               (e.g. "abc12345-..._env_1")
+// ha-dockhand's device identifiers (its helpers.py, `_device_id_*`):
+//   {entry_id}_env_{env_id}                 an environment
+//   {entry_id}_env_{env_id}_Schedules       one of its groups (also _Containers, _Stacks, ...)
+//   {entry_id}_container_{env_id}_{name}    a container
+//   {entry_id}_stack_{env_id}_{name}        a stack
+//   {entry_id}_schedule_{id}_{type}         a schedule
+//   {entry_id}_schedules_hub                the group of the global schedules
+// Before ha-dockhand 1.9.0 they had no `{entry_id}_` in front; both are
+// accepted, since the two may not be updated together.
 //
-// The Containers/Stacks/Networks/etc. "group" devices for the same environment
-// use identifiers like env_{env_id}_Containers — deliberately excluded here via
-// the strict `env_<digits>` tail-anchor, since a name/model match alone can't
-// tell them apart (group devices share model "Environment" too).
-//
-// The pattern accepts both formats for compatibility during the upgrade window
-// when ha-dockhand and ha-dockhand-cards may not be updated simultaneously.
-const ENV_DEVICE_ID_PATTERN = /^(?:.+_)?env_(\d+)$/;
+// Every pattern is anchored at the start, with at most the entry id (which
+// has no underscores) before the type: the rest is a name the user chose,
+// and a container called `my_env_1` or `x_stack_2_y` is still a container.
+const ENV_ID = /^(?:[^_]+_)?env_(\d+)$/;
+const ENV_SCHEDULES_ID = /^(?:[^_]+_)?env_(\d+)_Schedules$/;
+const CONTAINER_ID = /^(?:[^_]+_)?container_(\d+)_(.+)$/;
+const STACK_ID = /^(?:[^_]+_)?stack_(\d+)_(.+)$/;
+const SCHEDULE_ID = /^(?:[^_]+_)?schedule_/;
+const SCHEDULES_HUB_ID = /^(?:[^_]+_)?schedules_hub$/;
+
+/** The match of a device's Dockhand identifier against one of the patterns
+ * above, or null when it isn't that kind of device. */
+function matchIdentifier(device: DeviceRegistryEntry, pattern: RegExp): RegExpExecArray | null {
+  for (const [domain, id] of device.identifiers ?? []) {
+    if (domain !== DOCKHAND_DOMAIN) continue;
+    const match = pattern.exec(id);
+    if (match) return match;
+  }
+  return null;
+}
+
+/** The environment number in a match's first group. */
+function envIdOf(match: RegExpExecArray | null): number | null {
+  return match ? Number(match[1]) : null;
+}
 
 export interface EnvironmentDeviceOption {
   deviceId: string;
@@ -60,20 +83,12 @@ export function getInstanceDevice(hass: HomeAssistant, entryId: string): DeviceR
 }
 
 export function isEnvironmentDevice(device: DeviceRegistryEntry): boolean {
-  return (device.identifiers ?? []).some(
-    ([domain, id]) => domain === DOCKHAND_DOMAIN && ENV_DEVICE_ID_PATTERN.test(id)
-  );
+  return matchIdentifier(device, ENV_ID) !== null;
 }
 
-/** Extracts the numeric env_id from an environment device's identifier.
- * Handles both pre-1.9.0 format (env_N) and post-1.9.0 format ({entry_id}_env_N). */
+/** An environment device's env_id. */
 export function getEnvId(device: DeviceRegistryEntry): number | null {
-  for (const [domain, id] of device.identifiers ?? []) {
-    if (domain !== DOCKHAND_DOMAIN) continue;
-    const match = ENV_DEVICE_ID_PATTERN.exec(id);
-    if (match) return Number(match[1]);
-  }
-  return null;
+  return envIdOf(matchIdentifier(device, ENV_ID));
 }
 
 /** True when `device` was created by the same config entry as
@@ -89,46 +104,20 @@ function sameConfigEntry(device: DeviceRegistryEntry, envDevice: DeviceRegistryE
   return device.config_entry_id != null && device.config_entry_id === envDevice.config_entry_id;
 }
 
-// ha-dockhand container device identifier format:
-//   Pre-1.9.0:  container_{env_id}_{name}             (e.g. "container_1_nginx")
-//   Post-1.9.0: {entry_id}_container_{env_id}_{name}  (e.g. "abc12345-..._container_1_nginx")
-//
-// All matching functions below accept both formats.
-//
-// Takes the environment's own device (not a bare env_id number) so the
-// match can also require `sameConfigEntry` — see that function's comment
-// for why the number alone isn't a safe scope.
+/** An environment's container devices. Takes the environment's own device
+ * rather than its number, so the match can also require `sameConfigEntry`. */
 export function getContainerDevicesForEnvironment(hass: HomeAssistant, envDevice: DeviceRegistryEntry): DeviceRegistryEntry[] {
-  const envId = getEnvId(envDevice);
-  if (envId === null) return [];
-  // Old format starts with container_{envId}_, new format has it as an infix.
-  const directPrefix = `container_${envId}_`;
-  const scopedInfix = `_container_${envId}_`;
-  return Object.values(hass.devices ?? {}).filter((device) => {
-    if (!sameConfigEntry(device, envDevice)) return false;
-    return (device.identifiers ?? []).some(
-      ([domain, id]) =>
-        domain === DOCKHAND_DOMAIN && (id.startsWith(directPrefix) || id.includes(scopedInfix))
-    );
-  });
+  return devicesForEnvironment(hass, envDevice, CONTAINER_ID);
 }
 
-// ha-dockhand stack device identifier format:
-//   Pre-1.9.0:  stack_{env_id}_{name}                 (e.g. "stack_1_myapp")
-//   Post-1.9.0: {entry_id}_stack_{env_id}_{name}      (e.g. "abc12345-..._stack_1_myapp")
-//
-// Its `model` field is already "Internal Stack" / "Git Stack" / "Untracked Stack",
-// so callers can read stack type straight off the device with no extra entity lookup.
 export function isContainerDevice(device: DeviceRegistryEntry): boolean {
-  return (device.identifiers ?? []).some(
-    ([domain, id]) => domain === DOCKHAND_DOMAIN && /(?:^|.+_)container_\d+_/.test(id)
-  );
+  return matchIdentifier(device, CONTAINER_ID) !== null;
 }
 
+/** A stack device. Its `model` is already "Internal Stack", "Git Stack" or
+ * "Untracked Stack", so a stack's type needs no entity lookup. */
 export function isStackDevice(device: DeviceRegistryEntry): boolean {
-  return (device.identifiers ?? []).some(
-    ([domain, id]) => domain === DOCKHAND_DOMAIN && /(?:^|.+_)stack_\d+_/.test(id)
-  );
+  return matchIdentifier(device, STACK_ID) !== null;
 }
 
 export function getAllStackDevices(hass: HomeAssistant): DeviceRegistryEntry[] {
@@ -139,53 +128,30 @@ export function getAllContainerDevices(hass: HomeAssistant): DeviceRegistryEntry
   return Object.values(hass.devices ?? {}).filter(isContainerDevice);
 }
 
+/** An environment's stack devices. */
 export function getStackDevicesForEnvironment(hass: HomeAssistant, envDevice: DeviceRegistryEntry): DeviceRegistryEntry[] {
+  return devicesForEnvironment(hass, envDevice, STACK_ID);
+}
+
+function devicesForEnvironment(hass: HomeAssistant, envDevice: DeviceRegistryEntry, pattern: RegExp): DeviceRegistryEntry[] {
   const envId = getEnvId(envDevice);
   if (envId === null) return [];
-  const directPrefix = `stack_${envId}_`;
-  const scopedInfix = `_stack_${envId}_`;
-  return Object.values(hass.devices ?? {}).filter((device) => {
-    if (!sameConfigEntry(device, envDevice)) return false;
-    return (device.identifiers ?? []).some(
-      ([domain, id]) =>
-        domain === DOCKHAND_DOMAIN && (id.startsWith(directPrefix) || id.includes(scopedInfix))
-    );
-  });
+  return Object.values(hass.devices ?? {}).filter((device) => sameConfigEntry(device, envDevice) && envIdOf(matchIdentifier(device, pattern)) === envId);
 }
 
 /** Reverse of getContainerDevicesForEnvironment — which env does this container device belong to. */
 export function getEnvIdForContainerDevice(device: DeviceRegistryEntry): number | null {
-  for (const [domain, id] of device.identifiers ?? []) {
-    if (domain !== DOCKHAND_DOMAIN) continue;
-    // Matches both container_{env_id}_ and {entry_id}_container_{env_id}_
-    const match = /(?:^|.+_)container_(\d+)_/.exec(id);
-    if (match) return Number(match[1]);
-  }
-  return null;
+  return envIdOf(matchIdentifier(device, CONTAINER_ID));
 }
 
-/** A stack device's stack name, from ha-dockhand's identifier
- * (`{entry_id}_stack_{env_id}_{name}`, or `stack_{env_id}_{name}` before
- * 1.9.0; an entry id has no underscores). */
+/** A stack device's stack name, from its identifier. */
 export function getStackName(device: DeviceRegistryEntry): string | null {
-  for (const [domain, id] of device.identifiers ?? []) {
-    if (domain !== DOCKHAND_DOMAIN) continue;
-    const match = /^(?:[^_]+_)?stack_\d+_(.+)$/.exec(id);
-    if (match) return match[1];
-  }
-  return null;
+  return matchIdentifier(device, STACK_ID)?.[2] ?? null;
 }
 
-/** A container device's container name, from ha-dockhand's identifier
- * (`{entry_id}_container_{env_id}_{name}`, or `container_{env_id}_{name}`
- * before 1.9.0). */
+/** A container device's container name, from its identifier. */
 export function getContainerName(device: DeviceRegistryEntry): string | null {
-  for (const [domain, id] of device.identifiers ?? []) {
-    if (domain !== DOCKHAND_DOMAIN) continue;
-    const match = /^(?:[^_]+_)?container_\d+_(.+)$/.exec(id);
-    if (match) return match[1];
-  }
-  return null;
+  return matchIdentifier(device, CONTAINER_ID)?.[2] ?? null;
 }
 
 const SCHEDULE_NAME_SEPARATOR = ' – Schedules – ';
@@ -208,13 +174,7 @@ export function getStackNameForContainerDevice(hass: HomeAssistant, device: Devi
 
 /** Reverse of getStackDevicesForEnvironment — which env does this stack device belong to. */
 export function getEnvIdForStackDevice(device: DeviceRegistryEntry): number | null {
-  for (const [domain, id] of device.identifiers ?? []) {
-    if (domain !== DOCKHAND_DOMAIN) continue;
-    // Matches both stack_{env_id}_ and {entry_id}_stack_{env_id}_
-    const match = /(?:^|.+_)stack_(\d+)_/.exec(id);
-    if (match) return Number(match[1]);
-  }
-  return null;
+  return envIdOf(matchIdentifier(device, STACK_ID));
 }
 
 /** Looks up an environment's own device from any child (container/stack/
@@ -253,69 +213,28 @@ export function getEnvDeviceIdForEnvId(hass: HomeAssistant, envId: number, refer
   return getEnvDeviceForEnvId(hass, envId, referenceDevice)?.id ?? null;
 }
 
-// ha-dockhand schedule device identifier format:
-//   Pre-1.9.0:  schedule_{id}_{type}                  (e.g. "schedule_1_system_cleanup")
-//   Post-1.9.0: {entry_id}_schedule_{id}_{type}
-//
-// No env_id embedded, unlike containers/stacks, since a schedule can be
-// genuinely global (environmentId: null in Dockhand's own /api/schedules —
-// system cleanup jobs, destination-scoped repo maintenance). Which
-// environment (if any) a schedule belongs to is expressed entirely through
-// via_device instead: env-scoped schedules parent to that environment's own
-// "env_{env_id}_Schedules" group device, global ones parent to the
-// "schedules_hub" — see ha-dockhand's helpers.py _sched_device()/
-// _schedule_group_device() docstrings.
+/** A schedule device. Its identifier has no env_id, since a schedule can be
+ * global (environmentId: null in Dockhand's /api/schedules: system cleanup,
+ * a backup destination's maintenance). Its parent device says which it is:
+ * the environment's `env_{env_id}_Schedules` group, or the `schedules_hub`. */
 export function isScheduleDevice(device: DeviceRegistryEntry): boolean {
-  return (device.identifiers ?? []).some(
-    ([domain, id]) =>
-      domain === DOCKHAND_DOMAIN &&
-      (id.startsWith('schedule_') || id.includes('_schedule_'))
-  );
+  return matchIdentifier(device, SCHEDULE_ID) !== null;
 }
 
 export function getAllScheduleDevices(hass: HomeAssistant): DeviceRegistryEntry[] {
   return Object.values(hass.devices ?? {}).filter(isScheduleDevice);
 }
 
-/** Every configured Dockhand instance's own global-schedules hub device —
- * each config entry that has "Enable schedules" on and at least one
- * genuinely global schedule gets its own (see ha-dockhand's
- * _ensure_hub_devices). Plural because with more than one Dockhand
- * instance connected there's one hub per instance, not one hub overall —
- * getGlobalScheduleDevices needs schedules parented to any of them, not
- * just whichever one happens to be enumerated first (see
- * docs/architecture.md §19's sibling note on this file's env_id scoping
- * bug — this was the same "picked one arbitrarily" shape, just for a
- * genuinely-global device instead of an environment-scoped one, so no
- * `sameConfigEntry` check is needed or possible here). */
+/** The hub devices of the global schedules: one for each Dockhand that has
+ * schedules on and at least one global schedule. */
 export function getScheduleHubDevices(hass: HomeAssistant): DeviceRegistryEntry[] {
-  return Object.values(hass.devices ?? {}).filter((d) =>
-    (d.identifiers ?? []).some(
-      ([domain, id]) => domain === DOCKHAND_DOMAIN && (id === 'schedules_hub' || id.endsWith('_schedules_hub'))
-    )
-  );
+  return Object.values(hass.devices ?? {}).filter((device) => matchIdentifier(device, SCHEDULES_HUB_ID) !== null);
 }
 
 /** An environment's own Schedules group device — only present when that
- * environment has at least one env-scoped schedule.
- *
- * Takes the environment's own device (not a bare env_id number) and
- * requires sameConfigEntry, same reasoning as getContainerDevicesForEnvironment
- * — an `endsWith` identifier match alone would happily return a different
- * Dockhand instance's `env_1_Schedules` group. */
+ * environment has at least one env-scoped schedule. */
 export function getScheduleGroupDeviceForEnvironment(hass: HomeAssistant, envDevice: DeviceRegistryEntry): DeviceRegistryEntry | null {
-  const envId = getEnvId(envDevice);
-  if (envId === null) return null;
-  const bareIdentifier = `env_${envId}_Schedules`;
-  return (
-    Object.values(hass.devices ?? {}).find((d) => {
-      if (!sameConfigEntry(d, envDevice)) return false;
-      return (d.identifiers ?? []).some(
-        ([domain, id]) =>
-          domain === DOCKHAND_DOMAIN && (id === bareIdentifier || id.endsWith(`_${bareIdentifier}`))
-      );
-    }) ?? null
-  );
+  return devicesForEnvironment(hass, envDevice, ENV_SCHEDULES_ID)[0] ?? null;
 }
 
 /** Every schedule device belonging to one environment, resolved via
@@ -337,24 +256,14 @@ export function getGlobalScheduleDevices(hass: HomeAssistant): DeviceRegistryEnt
   return getAllScheduleDevices(hass).filter((d) => d.via_device_id !== null && hubIds.has(d.via_device_id));
 }
 
-// Matches both env_{env_id}_Schedules (old) and {entry_id}_env_{env_id}_Schedules (new)
-const ENV_SCHEDULES_GROUP_PATTERN = /^(?:.+_)?env_(\d+)_Schedules$/;
-
 /** Reverse of getScheduleDevicesForEnvironment — which env does this
  * schedule device belong to, or null if it's genuinely global (parented
  * to schedules_hub, not any environment's group). Needs `hass` to resolve
  * via_device_id, unlike getEnvIdForContainerDevice/getEnvIdForStackDevice
  * — a schedule device's own identifier carries no env_id. */
 export function getEnvIdForScheduleDevice(hass: HomeAssistant, device: DeviceRegistryEntry): number | null {
-  if (!device.via_device_id) return null;
-  const parent = hass.devices?.[device.via_device_id];
-  if (!parent) return null;
-  for (const [domain, id] of parent.identifiers ?? []) {
-    if (domain !== DOCKHAND_DOMAIN) continue;
-    const match = ENV_SCHEDULES_GROUP_PATTERN.exec(id);
-    if (match) return Number(match[1]);
-  }
-  return null;
+  const parent = device.via_device_id ? hass.devices?.[device.via_device_id] : undefined;
+  return parent ? envIdOf(matchIdentifier(parent, ENV_SCHEDULES_ID)) : null;
 }
 
 /** Any one entity registered to this device, for the Name field's

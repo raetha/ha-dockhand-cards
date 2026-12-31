@@ -18,11 +18,7 @@
  * a browser could pair a newly installed card bundle with an editor bundle
  * cached from the previous version.
  *
- * The dynamic import is written as a Function constructor to prevent
- * Rollup from trying to statically analyze or inline the URL — we
- * genuinely want a real runtime import() here, not a bundled module
- * reference. Every card's getConfigElement() calls this, but the import
- * only fires once.
+ * Every card's getConfigElement() calls loadEditor().
  */
 
 // Resolved once from import.meta.url at module evaluation time, before
@@ -38,15 +34,27 @@ export function editorUrl(cardUrl: string): string {
   return url.href;
 }
 
-let editorLoadPromise: Promise<void> | null = null;
+let loading: Promise<void> | null = null;
+let failures = 0;
 
-/** Loads the editor bundle the first time it's called; subsequent calls
- * return the same already-resolved promise. */
-export function loadEditor(): Promise<void> {
-  if (!editorLoadPromise) {
-    // Function constructor keeps this import() opaque to Rollup — it must
-    // not be treated as a static module reference or inlined into this bundle.
-    editorLoadPromise = (Function('u', 'return import(u)')(EDITOR_URL) as Promise<unknown>).then(() => undefined);
-  }
-  return editorLoadPromise;
+/** Loads the editor bundle the first time it's called; later calls share
+ * that load. One that fails (a dropped connection) is tried again the next
+ * time an editor opens, under a URL of its own, since a browser may
+ * remember that a module's URL failed. */
+export function loadEditor(importer: (url: string) => Promise<unknown> = dynamicImport): Promise<void> {
+  loading ??= importer(failures === 0 ? EDITOR_URL : `${EDITOR_URL}${EDITOR_URL.includes('?') ? '&' : '?'}retry=${failures}`).then(
+    () => undefined,
+    (err: unknown) => {
+      failures++;
+      loading = null;
+      throw err;
+    }
+  );
+  return loading;
+}
+
+// The Function constructor keeps this import() opaque to Rollup: it's a
+// runtime load, not a module to inline into this bundle.
+function dynamicImport(url: string): Promise<unknown> {
+  return Function('u', 'return import(u)')(url) as Promise<unknown>;
 }

@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Sleep om de volgorde te wijzigen; weggelaten omgevingen blijven gedimd in de lijst. Met maar één opent het dashboard op de pagina van die omgeving in plaats van een overzicht, handig voor een dashboard per omgeving.',
   dashboard_overview_layout_hint: 'Sleep kaarten tussen kolommen, of naar Verbergen om ze weg te laten, en open de instellingen van een kaart met het potlood. Drie of meer omgevingen nemen twee kolommen in, dus de pagina is dan één kolom breder dan hier ingesteld.',
   dashboard_columns: 'Kolommen',
+  dashboard_columns_fewer: 'Minder kolommen',
+  dashboard_columns_more: 'Meer kolommen',
   dashboard_column: 'Kolom {n}',
   dashboard_applies_container: 'Deze instellingen gelden voor elke containerkaart op elke containerpagina.',
   dashboard_applies_stack: 'Deze instellingen gelden voor elke stackkaart op elke stackpagina.',

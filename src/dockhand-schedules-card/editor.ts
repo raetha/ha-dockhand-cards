@@ -65,23 +65,9 @@ export class DockhandSchedulesCardEditor extends LitElement implements LovelaceC
     };
   }
 
-  // Restructured to follow HA's own Tile card editor precedent (checked
-  // directly against HA frontend source, not assumed): a card's own
-  // "what is this of" field(s) sit unwrapped at root — for Tile, just
-  // `entity`; for this card, `include_global` and the Environments
-  // section, since both govern *which* schedules this card is even
-  // about, the same role Tile's `entity` field plays alone. Everything
-  // that shapes how the included schedules are *displayed* — what used
-  // to be split across a second <ha-form>, a "Row details" panel, and an
-  // "Appearance" panel — now lives in one native `type: 'expandable'`
-  // "Content" section, matching Tile's own Content section combining
-  // name/icon/color/state-display/layout into one panel rather than
-  // several. No more hand-built <ha-expansion-panel> for this content:
-  // the native expandable type turns out to support everything it was
-  // built to work around (icon: confirmed real via HA source, this repo
-  // just hadn't found it yet) — hand-building stays reserved for the
-  // Environments section specifically, which still doesn't fit any
-  // schema field (drag-reorder, per-row icon actions).
+  // As in Home Assistant's Tile card editor, what the card is about sits at
+  // the root and how it's shown in one collapsed Content section. Only the
+  // Environments section is built by hand: no form field reorders a list.
 
   private _rootSchema(): HaFormSchema[] {
     return [

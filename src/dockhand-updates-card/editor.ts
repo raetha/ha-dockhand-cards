@@ -11,7 +11,7 @@ import { t } from '../common/i18n-editor';
 import { sortableRowStyles, editorFormStyles } from '../common/editor-styles';
 import { resolveIncludedOrdered } from '../common/environment-scope';
 import { renderEnvironmentOrderSection } from '../common/environment-scope-editor';
-import { buildUpdatesVisibilityCondition } from '../common/updates-visibility';
+import { updateVisibility } from '../common/updates-visibility';
 import type { DockhandUpdatesCardConfig } from './types';
 import { UPDATES_FILTER_FIELDS, renderFiltersForm } from '../common/filters-editor';
 
@@ -139,7 +139,7 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
    * reasoning — see common/config-utils.ts's stripUndefinedKeys. */
   private _updateConfig(patch: Partial<DockhandUpdatesCardConfig>): void {
     if (!this._config) return;
-    this._applyValueChange(stripUndefinedKeys({ ...this._config, ...patch }) as DockhandUpdatesCardConfig);
+    this._applyValueChange({ ...this._config, ...patch });
   }
 
   private _computeLabel = (schema: HaFormSchema): string => {
@@ -163,46 +163,21 @@ export class DockhandUpdatesCardEditor extends LitElement implements LovelaceCar
     return '';
   };
 
-  /** Reconciles the card's own `visibility:` condition against its
-   * current hide_when_no_updates/environments_order/exclude_device_ids,
-   * every time any of them changes — not
-   * just when the toggle itself is flipped, since changing which
-   * environments are included while the toggle is already on needs the
-   * condition rebuilt too. Uses HA's own native card visibility feature
-   * (hui-card.ts) rather than anything hand-rolled: a real display: none
-   * on the card's own wrapper, correctly freeing its grid space for a
-   * sibling to flow into — see docs/architecture.md for why an earlier
-   * getGridOptions()-based approach couldn't achieve that. Removes
-   * `visibility` entirely from the saved config when the toggle is off,
-   * rather than leaving a stale condition behind.
-   *
-   * This is genuinely not expressible as a plain ha-form schema field —
-   * it's a derived side effect across several fields, not a value one
-   * field holds — so it stays hand-written here rather than in the
-   * schema, even though the rest of this editor now goes through
-   * <ha-form>. Shared between the actual <ha-form> value-changed handler
-   * and _updateConfig's hand-rolled environment-order/exclude writes,
-   * since either can change which environments the visibility condition
-   * should cover. */
+  /** Saves a change, with `visibility:` rebuilt for hide_when_no_updates and
+   * the environments now included: Home Assistant hides a card by that, and
+   * gives its space to the cards after it (docs/architecture.md §9). */
   private _applyValueChange(next: DockhandUpdatesCardConfig): void {
-    // Embedded in Overview, the card is rendered inside Overview's own
-    // shadow DOM where HA's visibility never applies; Overview hides it
-    // from hide_when_no_updates itself.
-    if (this.cardIsEmbedded) {
-      delete next.visibility;
-    } else if (next.hide_when_no_updates && this._hass) {
-      const deviceIds = resolveIncludedOrdered(getEnvironmentDevices(this._hass), next.environments_order, next.exclude_device_ids).map((d) => d.deviceId);
-      const condition = buildUpdatesVisibilityCondition(this._hass, deviceIds);
-      if (condition) {
-        next.visibility = condition;
-      } else {
-        delete next.visibility;
-      }
-    } else {
-      delete next.visibility;
-    }
-
-    this._config = next;
+    // The Overview hides its Updates cards itself, since `visibility:`
+    // doesn't reach a card inside another.
+    const visibility =
+      this.cardIsEmbedded || !this._hass
+        ? undefined
+        : updateVisibility(
+            this._hass,
+            next.visibility,
+            next.hide_when_no_updates ? resolveIncludedOrdered(getEnvironmentDevices(this._hass), next.environments_order, next.exclude_device_ids).map((d) => d.deviceId) : undefined
+          );
+    this._config = stripUndefinedKeys({ ...next, visibility }) as DockhandUpdatesCardConfig;
     fireEvent(this, 'config-changed', { config: this._config });
   }
 

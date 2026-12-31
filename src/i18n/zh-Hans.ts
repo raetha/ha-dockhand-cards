@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: '拖动以重新排序；省略的环境仍会列出，并以暗色显示。只有一个环境时，仪表板会直接打开该环境的页面而不是概览，适合为每个环境单独建立仪表板。',
   dashboard_overview_layout_hint: '在列之间拖动卡片，或拖到“隐藏”以省略；用卡片上的铅笔打开其设置。有三个或更多环境时，环境会占用两列，页面因此比这里设置的多一列。',
   dashboard_columns: '列数',
+  dashboard_columns_fewer: '减少列数',
+  dashboard_columns_more: '增加列数',
   dashboard_column: '第 {n} 列',
   dashboard_applies_container: '这些设置适用于每个容器页面上的每张容器卡片。',
   dashboard_applies_stack: '这些设置适用于每个堆栈页面上的每张堆栈卡片。',

@@ -13,7 +13,7 @@ import type { DockhandStacksCardConfig } from '../dockhand-stacks-card/types';
 import type { DockhandContainersCardConfig } from '../dockhand-containers-card/types';
 import type { DockhandUpdatesCardConfig } from '../dockhand-updates-card/types';
 import type { DockhandSchedulesCardConfig } from '../dockhand-schedules-card/types';
-import { enabledSections, orderedSections, sectionSettings, type DockhandOverviewCardConfig, type OverviewSection } from './types';
+import { DEFAULT_COLUMN_SCHEDULE_BADGES, enabledSections, orderedSections, sectionSettings, type DockhandOverviewCardConfig, type OverviewSection } from './types';
 import { cardStyles } from './styles';
 import { t } from '../common/i18n-card';
 
@@ -291,7 +291,7 @@ export class DockhandOverviewCard extends LitElement implements LovelaceCard {
     // out (include_global: false). Rows show next run only by default: the
     // column already says which environment they're in.
     const scheduleCfg = {
-      visible_badges: ['next_run'],
+      visible_badges: DEFAULT_COLUMN_SCHEDULE_BADGES,
       ...settings('schedules'),
       type: 'custom:dockhand-schedules-card',
       exclude_device_ids: others,

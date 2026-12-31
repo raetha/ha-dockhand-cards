@@ -3,16 +3,7 @@ import type { EntityNameItem } from '../common/ha-types';
 import type { FiltersConfig } from '../common/filters';
 import type { ListLayout } from '../common/chips';
 
-/** Each is an independently-toggleable piece of the per-row display —
- * status icon/name always show (they're the row's identity, not
- * optional). health/cpu/memory are proposed additions beyond what was
- * explicitly asked for (only updates was) — they're already
- * conditionally rendered based on entity availability, so letting the
- * user also turn them off independent of that gives the same
- * decluttering value the requested updates toggle does. 'environment'
- * is new alongside multi-environment support — same checkbox-group
- * convention as everything else here (docs/editor-design.md rule 5),
- * not a standalone toggle. */
+/** What a row shows besides its status icon and name, each on or off. */
 export type ContainersCardBadge = 'health' | 'updates' | 'vulnerabilities' | 'cpu' | 'memory' | 'environment' | 'tags' | 'controls';
 
 /** The details in their order on a row (the name's side, then the

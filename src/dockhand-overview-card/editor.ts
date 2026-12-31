@@ -12,14 +12,15 @@ import { resolveEnvironmentOrder } from '../common/environment-scope';
 import { renderEnvironmentOrderSection } from '../common/environment-scope-editor';
 import { t, type EditorTranslationKey } from '../common/i18n-editor';
 import { DEFAULT_CUSTOM_SECTIONS } from '../dockhand-environment-card/types';
-import type { DockhandEnvironmentCardConfig } from '../dockhand-environment-card/types';
-import type { DockhandVulnerabilityCardConfig } from '../dockhand-vulnerability-card/types';
-import { DEFAULT_STACKS_BADGES, type DockhandStacksCardConfig } from '../dockhand-stacks-card/types';
-import { DEFAULT_CONTAINERS_BADGES, type DockhandContainersCardConfig } from '../dockhand-containers-card/types';
-import type { DockhandSchedulesCardConfig } from '../dockhand-schedules-card/types';
-import type { DockhandUpdatesCardConfig } from '../dockhand-updates-card/types';
+import { DEFAULT_TOP_CONTAINERS } from '../dockhand-vulnerability-card/types';
+import { DEFAULT_STACKS_BADGES } from '../dockhand-stacks-card/types';
+import { DEFAULT_CONTAINERS_BADGES } from '../dockhand-containers-card/types';
 import {
+  DEFAULT_COLUMN_SCHEDULE_BADGES,
+  OVERRIDE_KEY,
+  SECTION_PREFIX,
   orderedSections,
+  sectionSettings,
   type DockhandOverviewCardConfig,
   type OverviewSection,
   type EnvironmentOverride
@@ -32,8 +33,8 @@ import '../dockhand-environment-card/editor';
 import '../dockhand-vulnerability-card/editor';
 import '../dockhand-stacks-card/editor';
 import '../dockhand-containers-card/editor';
+import '../dockhand-schedules-card/editor';
 import '../dockhand-updates-card/editor';
-
 
 const EMBEDDED_EDITOR_TAGS = [
   'dockhand-environment-card-editor',
@@ -71,6 +72,15 @@ const SECTION_ICON: Record<OverviewSection, string> = {
   schedules: 'mdi:calendar-clock'
 };
 
+const CARD_TYPE: Record<OverviewSection, string> = {
+  environments: 'custom:dockhand-environment-card',
+  vulnerabilities: 'custom:dockhand-vulnerability-card',
+  stacks: 'custom:dockhand-stacks-card',
+  containers: 'custom:dockhand-containers-card',
+  updates: 'custom:dockhand-updates-card',
+  schedules: 'custom:dockhand-schedules-card'
+};
+
 const SECTION_CONFIG_KEY: Record<OverviewSection, keyof DockhandOverviewCardConfig> = {
   environments: 'show_environments',
   vulnerabilities: 'show_vulnerabilities',
@@ -80,20 +90,40 @@ const SECTION_CONFIG_KEY: Record<OverviewSection, keyof DockhandOverviewCardConf
   schedules: 'show_schedules'
 };
 
-/** Maps an OverviewSection to the corresponding key on EnvironmentOverride
- * — not the same string in one case ('environments' the section vs.
- * 'environment' the override key, singular, since one environment's
- * override only ever concerns its own Environment card, not a list of
- * them) — used by _renderDetailSection to decide whether that section's
- * override panel should start expanded. */
-const OVERRIDE_KEY: Record<OverviewSection, keyof EnvironmentOverride> = {
-  environments: 'environment',
-  vulnerabilities: 'vulnerabilities',
-  stacks: 'stacks',
-  containers: 'containers',
-  updates: 'updates',
-  schedules: 'schedules'
+/** What each generated card does with a field that's unset, as its editor
+ * shows it (overview.dom.test.ts checks this against the editors). A value
+ * is only saved when it differs from what would apply anyway, so setting
+ * one thing for an environment never pins the rest. */
+const LIST_DEFAULTS = { layout: 'rows', group_by: 'none', sort_by: 'name', show_settings_link: true, show_chip_icons: true, filters: {}, show_filtered_count: true, always_show_problems: false };
+const CARD_DEFAULTS: Record<OverviewSection, Record<string, unknown>> = {
+  environments: { mode: 'standard', custom_sections: DEFAULT_CUSTOM_SECTIONS, show_settings_link: true },
+  vulnerabilities: { show_settings_link: true, top_containers: DEFAULT_TOP_CONTAINERS },
+  stacks: { ...LIST_DEFAULTS, visible_badges: DEFAULT_STACKS_BADGES },
+  containers: { ...LIST_DEFAULTS, visible_badges: DEFAULT_CONTAINERS_BADGES },
+  updates: { hide_when_no_updates: false, filters: {}, show_filtered_count: true },
+  schedules: { group_by: 'none', sort_by: 'status', show_settings_link: true, show_stats: true, visible_badges: DEFAULT_COLUMN_SCHEDULE_BADGES, filters: {}, show_filtered_count: true, always_show_problems: false }
 };
+
+// Lists here are sets: a multi-select saves its values in the order they
+// were ticked, and nothing reads that order.
+const comparable = (value: unknown): string => JSON.stringify(value, (_key, v: unknown) => (Array.isArray(v) ? [...(v as unknown[])].sort() : v));
+const same = (a: unknown, b: unknown): boolean => comparable(a) === comparable(b);
+
+/** What to save of a config an embedded editor emitted: the fields that
+ * differ from `shared`, what applies without them. An editor leaves out a
+ * field put back to its default, which still has to be saved where
+ * `shared` says otherwise. */
+export function fieldsToSave(emitted: Record<string, unknown>, shared: Record<string, unknown>, defaults: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of new Set([...Object.keys(emitted), ...Object.keys(defaults)])) {
+    if (key === 'type' || key === 'device_id') continue;
+    // Only the Custom layout has sections; the editor drops them otherwise.
+    if (key === 'custom_sections' && emitted.mode !== 'custom') continue;
+    const value = emitted[key] ?? defaults[key];
+    if (value !== undefined && value !== '' && !same(value, shared[key])) out[key] = value;
+  }
+  return out;
+}
 
 // Editors accept type-erased elements from `ref()` — reusing the exact
 // shape each editor's own setConfig/hass/cardIsEmbedded expects rather
@@ -130,27 +160,12 @@ export class DockhandOverviewCardEditor extends LitElement implements LovelaceCa
     .section-order-row.disabled .order-handle {
       opacity: 0.5;
     }
-    /* ha-expansion-panel margin/padding and .row-action-btn/.row-actions/
-     * .order-row's own gap come from the shared sortableRowStyles.
-     * Two notes on choices that aren't obvious from the shared CSS alone:
-     * the icon-buttons are deliberately NOT sized down to match the live
-     * cards' compact .header-icon pattern — this is config UI, not a
-     * card, and HA's own editors/dialogs use ha-icon-button at its native
-     * default size — and there's no gap between the two action buttons
-     * themselves, matching HA's own edit/remove icon-button pair in
-     * hui-heading-badges-editor, which has no gap between them either
-     * (each button's own internal padding provides the breathing room). */
+    /* The rows and their buttons come from sortableRowStyles, at Home
+     * Assistant's own sizes: this is settings, not a card. */
     .detail-badge {
       flex-shrink: 0;
-      /* Matches HA's own ha-automation-row-event-chip.ts convention for
-       * this exact kind of small status-text chip (confirmed real
-       * against source, used in Lovelace editors too, not just
-       * automations) — border-radius: var(--ha-border-radius-pill)
-       * (9999px, a true pill/capsule shape, not a rounded rectangle)
-       * and padding: var(--ha-space-1) var(--ha-space-2). Editors match
-       * HA's own conventions directly rather than this repo's own
-       * rendered-card shapes (label-pill/status-chip use a smaller
-       * radius) — the two don't need to agree with each other. */
+      /* As Home Assistant's own small chips in editors
+       * (ha-automation-row-event-chip.ts). */
       font-size: var(--ha-font-size-xs, 10px);
       font-weight: 500;
       padding: var(--ha-space-1, 4px) var(--ha-space-2, 8px);
@@ -289,14 +304,8 @@ export class DockhandOverviewCardEditor extends LitElement implements LovelaceCa
     `;
   }
 
-  /** Every section type now has a global-defaults settings view, so
-   * every row gets a pencil — Environment (mode/custom sections),
-   * Vulnerabilities/Stacks/Containers (show_settings_link, plus
-   * visible_badges for the latter two), and Updates
-   * (hide-when-no-updates). Not true when this was first built (see
-   * git history / CHANGELOG); it changed once show_settings_link was
-   * added as a global default too, since every card type has that
-   * field. */
+  /** A section's row: drag handle, its settings (the defaults for that
+   * card in every column) and whether it's shown. */
   private _renderSectionOrderRow(section: OverviewSection): TemplateResult {
     const shown = this._isSectionShown(section);
     const rowHint =
@@ -341,43 +350,28 @@ export class DockhandOverviewCardEditor extends LitElement implements LovelaceCa
           </div>
         </div>
 
-        ${this._renderGlobalSectionEditor(section)}
+        ${this._renderEmbeddedEditor(section)}
       `
     )}`;
   }
 
-  private _renderGlobalSectionEditor(section: OverviewSection): TemplateResult {
+  /** The section's card editor, for its defaults or for one environment. */
+  private _renderEmbeddedEditor(section: OverviewSection, deviceId?: string): TemplateResult {
+    const mount = ref(this._mountEditor(section, deviceId));
+    const changed = this._embeddedChanged(section, deviceId);
     switch (section) {
       case 'environments':
-        return html`<dockhand-environment-card-editor
-          ${ref(this._mountGlobalEditor('environments'))}
-          @config-changed=${this._globalSectionChanged('environments')}
-        ></dockhand-environment-card-editor>`;
+        return html`<dockhand-environment-card-editor ${mount} @config-changed=${changed}></dockhand-environment-card-editor>`;
       case 'vulnerabilities':
-        return html`<dockhand-vulnerability-card-editor
-          ${ref(this._mountGlobalEditor('vulnerabilities'))}
-          @config-changed=${this._globalSectionChanged('vulnerabilities')}
-        ></dockhand-vulnerability-card-editor>`;
+        return html`<dockhand-vulnerability-card-editor ${mount} @config-changed=${changed}></dockhand-vulnerability-card-editor>`;
       case 'stacks':
-        return html`<dockhand-stacks-card-editor
-          ${ref(this._mountGlobalEditor('stacks'))}
-          @config-changed=${this._globalSectionChanged('stacks')}
-        ></dockhand-stacks-card-editor>`;
+        return html`<dockhand-stacks-card-editor ${mount} @config-changed=${changed}></dockhand-stacks-card-editor>`;
       case 'containers':
-        return html`<dockhand-containers-card-editor
-          ${ref(this._mountGlobalEditor('containers'))}
-          @config-changed=${this._globalSectionChanged('containers')}
-        ></dockhand-containers-card-editor>`;
+        return html`<dockhand-containers-card-editor ${mount} @config-changed=${changed}></dockhand-containers-card-editor>`;
       case 'schedules':
-        return html`<dockhand-schedules-card-editor
-          ${ref(this._mountGlobalEditor('schedules'))}
-          @config-changed=${this._globalSectionChanged('schedules')}
-        ></dockhand-schedules-card-editor>`;
+        return html`<dockhand-schedules-card-editor ${mount} @config-changed=${changed}></dockhand-schedules-card-editor>`;
       case 'updates':
-        return html`<dockhand-updates-card-editor
-          ${ref(this._mountGlobalEditor('updates'))}
-          @config-changed=${this._globalSectionChanged('updates')}
-        ></dockhand-updates-card-editor>`;
+        return html`<dockhand-updates-card-editor ${mount} @config-changed=${changed}></dockhand-updates-card-editor>`;
     }
   }
 
@@ -445,276 +439,78 @@ export class DockhandOverviewCardEditor extends LitElement implements LovelaceCa
   }
 
   private _renderDetailSection(section: OverviewSection, deviceId: string): TemplateResult {
-    const overrides = this._config?.environments_overrides;
-    // Starts expanded only if this section already has an override in
-    // place — otherwise collapsed, matching rule 2's "collapsed unless
-    // it's the thing you actually came here to look at" reasoning.
-    // Someone who already overrode this section for this environment
-    // wants to see that immediately; someone who didn't shouldn't need
-    // to expand six panels just to find the one they're about to touch.
-    const hasOverride = Object.keys(overrides?.[deviceId]?.[OVERRIDE_KEY[section]] ?? {}).length > 0;
+    // Open where this environment already has settings of its own.
+    const hasOverride = Object.keys(this._config?.environments_overrides?.[deviceId]?.[OVERRIDE_KEY[section]] ?? {}).length > 0;
     return html`
       <ha-expansion-panel outlined ?expanded=${hasOverride}>
         <ha-icon slot="leading-icon" icon=${SECTION_ICON[section]}></ha-icon>
         <h3 slot="header">${t(this._hass, DETAIL_SECTION_LABEL_KEY[section])}</h3>
-        <div class="content">${this._renderDetailSectionContent(section, deviceId)}</div>
+        <div class="content">${this._renderEmbeddedEditor(section, deviceId)}</div>
       </ha-expansion-panel>
     `;
   }
 
-  private _renderDetailSectionContent(section: OverviewSection, deviceId: string): TemplateResult {
-    const overrides = this._config?.environments_overrides;
-    switch (section) {
-      case 'environments':
-        return html`
-          <dockhand-environment-card-editor
-            ${ref(this._mountEditor<DockhandEnvironmentCardConfig>(deviceId, 'custom:dockhand-environment-card', overrides?.[deviceId]?.environment))}
-            @config-changed=${this._overrideSectionChanged(deviceId, 'environment')}
-          ></dockhand-environment-card-editor>
-        `;
-      case 'vulnerabilities':
-        return html`
-          <dockhand-vulnerability-card-editor
-            ${ref(
-              this._mountEditor<DockhandVulnerabilityCardConfig>(
-                deviceId,
-                'custom:dockhand-vulnerability-card',
-                overrides?.[deviceId]?.vulnerabilities
-              )
-            )}
-            @config-changed=${this._overrideSectionChanged(deviceId, 'vulnerabilities')}
-          ></dockhand-vulnerability-card-editor>
-        `;
-      case 'stacks':
-        return html`
-          <dockhand-stacks-card-editor
-            ${ref(this._mountEditor<DockhandStacksCardConfig>(deviceId, 'custom:dockhand-stacks-card', overrides?.[deviceId]?.stacks))}
-            @config-changed=${this._overrideSectionChanged(deviceId, 'stacks')}
-          ></dockhand-stacks-card-editor>
-        `;
-      case 'containers':
-        return html`
-          <dockhand-containers-card-editor
-            ${ref(
-              this._mountEditor<DockhandContainersCardConfig>(deviceId, 'custom:dockhand-containers-card', overrides?.[deviceId]?.containers)
-            )}
-            @config-changed=${this._overrideSectionChanged(deviceId, 'containers')}
-          ></dockhand-containers-card-editor>
-        `;
-      case 'updates':
-        return html`
-          <dockhand-updates-card-editor
-            ${ref(this._mountEditor<DockhandUpdatesCardConfig>(deviceId, 'custom:dockhand-updates-card', overrides?.[deviceId]?.updates))}
-            @config-changed=${this._overrideSectionChanged(deviceId, 'updates')}
-          ></dockhand-updates-card-editor>
-        `;
-      case 'schedules':
-        return html`
-          <dockhand-schedules-card-editor
-            ${ref(this._mountScheduleEditor(overrides?.[deviceId]?.schedules))}
-            @config-changed=${this._overrideSectionChanged(deviceId, 'schedules')}
-          ></dockhand-schedules-card-editor>
-        `;
-    }
-  }
-
-  /** ref() callback factory for the reused standalone editors — sets
-   * hass/cardIsEmbedded before calling setConfig so the very first
-   * render already reflects both (no flash of a device picker that then
-   * disappears). Only runs on mount (see keyed() in
-   * _renderEnvironmentDetail, which forces a fresh mount whenever the
-   * environment being edited changes) — safe to only set config once
-   * here, since after that this element's own config-changed events are
-   * the sole source of truth for its section of the override, right up
-   * until the user switches environments and a new element is mounted. */
-  /** Every embedded editor is told the environment it's editing through
-   * `device_id`, though the multi-environment cards' own configs don't
-   * have one, hence optional in the constraint. */
-  private _mountEditor<C extends { type: string; device_id?: string }>(deviceId: string, type: C['type'], currentOverride: Partial<C> | undefined) {
-    return (el?: Element) => {
-      if (!el || !this._hass) return;
-      const editor = el as unknown as EmbeddableCardEditor<C>;
-      editor.hass = this._hass;
-      editor.cardIsEmbedded = true;
-      editor.setConfig({ type, device_id: deviceId, ...(currentOverride ?? {}) } as C);
-    };
-  }
-
-  /** Same idea as _mountEditor above, not reused directly — that one's
-   * generic constraint requires a `device_id` field, which the Schedules
-   * card's own config type has never had (see that card's own README
-   * for why) and never will just to satisfy this. cardIsEmbedded still
-   * applies the same way — it's what hides Schedules' own Environments
-   * section; there's no per-environment device concept for this override
-   * view to carry in the first place (Overview already knows which
-   * environment this is via the enclosing deviceId, it's just not
-   * something the Schedules override config itself needs). */
-  private _mountScheduleEditor(currentOverride: Partial<DockhandSchedulesCardConfig> | undefined) {
-    return (el?: Element) => {
-      if (!el || !this._hass) return;
-      const editor = el as unknown as EmbeddableCardEditor<Partial<DockhandSchedulesCardConfig>>;
-      editor.hass = this._hass;
-      editor.cardIsEmbedded = true;
-      editor.setConfig({ type: 'custom:dockhand-schedules-card', ...(currentOverride ?? {}) });
-    };
-  }
-
-  /** The section types whose Overview-level global default reuses that
-   * card's own real editor, instead of a hand-duplicated schema — see
-   * docs/architecture.md's entry on this. (The Updates editor skips its
-   * native HA `visibility:` condition when cardIsEmbedded, since Overview
-   * hides an embedded Updates card itself.)
+  /** ref() callback for an embedded editor: hass and the flags before
+   * setConfig(), so its first render already leaves out what the Overview
+   * decides (§3 of docs/architecture.md). It runs again on every render,
+   * with the config as it is by then.
    *
-   * Each embedded editor's own field names don't match Overview's own
-   * prefixed global-default config keys directly (`mode` vs
-   * `environment_mode`, `visible_badges` vs `stacks_visible_badges`,
-   * etc.) — but every one of them turns out to be exactly
-   * `${prefix}_${fieldName}`, where the prefix is the section name
-   * itself except 'environments', which drops the trailing 's'
-   * (`environment_mode`, not `environments_mode`). GLOBAL_SECTION_PREFIX
-   * is just that one small exception table, not a full field-by-field
-   * map — a genuinely new field on any of these cards' editors needs
-   * nothing added here at all for the write-back direction (see
-   * _globalSectionChanged) to pick it up automatically. `title` is
-   * deliberately excluded via hideTitle instead of being mappable here —
-   * a single title shared across every environment's card doesn't mean
-   * anything. `show_settings_link` isn't excluded: unlike title, a
-   * link-visibility preference is genuinely something a user might want
-   * uniformly per card type. */
-  private static readonly GLOBAL_SECTION_PREFIX: Record<'environments' | 'vulnerabilities' | 'stacks' | 'containers' | 'schedules' | 'updates', string> = {
-    environments: 'environment',
-    vulnerabilities: 'vulnerabilities',
-    stacks: 'stacks',
-    containers: 'containers',
-    schedules: 'schedules',
-    updates: 'updates'
-  };
-
-  private static readonly GLOBAL_SECTION_TYPE: Record<'environments' | 'vulnerabilities' | 'stacks' | 'containers' | 'schedules' | 'updates', string> = {
-    environments: 'custom:dockhand-environment-card',
-    vulnerabilities: 'custom:dockhand-vulnerability-card',
-    stacks: 'custom:dockhand-stacks-card',
-    containers: 'custom:dockhand-containers-card',
-    schedules: 'custom:dockhand-schedules-card',
-    updates: 'custom:dockhand-updates-card'
-  };
-
-  /** Builds the config fed into the embedded editor for the
-   * global-defaults view: scans Overview's own config for any key
-   * matching `${prefix}_${field}`, falls back to that card's own real
-   * default where one exists (matching what the standalone card would
-   * show for an unset field, not an arbitrary guess), and writes it
-   * under the embedded editor's own (unprefixed) field name. device_id
-   * is a placeholder — harmless, since cardIsEmbedded means it's
-   * never rendered or read by anything other than the schema entry
-   * that's already omitted. Safe to scan with no exceptions: the
-   * only keys sharing the 'environments' prefix (environments_overrides,
-   * environments_order) aren't fields of the Environment card. */
-  private _globalEditorConfig(section: 'environments' | 'vulnerabilities' | 'stacks' | 'containers' | 'schedules' | 'updates'): Record<string, unknown> {
-    const cfg = (this._config ?? {}) as unknown as Record<string, unknown>;
-    const prefix = DockhandOverviewCardEditor.GLOBAL_SECTION_PREFIX[section];
-    const data: Record<string, unknown> = { type: DockhandOverviewCardEditor.GLOBAL_SECTION_TYPE[section], device_id: '' };
-    for (const [key, value] of Object.entries(cfg)) {
-      if (key.startsWith(`${prefix}_`)) {
-        data[key.slice(prefix.length + 1)] = value;
-      }
-    }
-    if (section === 'environments') {
-      data.mode ??= 'standard';
-      data.custom_sections ??= DEFAULT_CUSTOM_SECTIONS;
-    }
-    if (section === 'stacks') data.visible_badges ??= DEFAULT_STACKS_BADGES;
-    if (section === 'containers') data.visible_badges ??= DEFAULT_CONTAINERS_BADGES;
-    return data;
-  }
-
-  private _mountGlobalEditor(section: 'environments' | 'vulnerabilities' | 'stacks' | 'containers' | 'schedules' | 'updates') {
+   * The editor shows what applies: the card's defaults, the section's over
+   * them and, for one environment, its override over those. */
+  private _mountEditor(section: OverviewSection, deviceId?: string) {
     return (el?: Element) => {
       if (!el || !this._hass) return;
       const editor = el as unknown as EmbeddableCardEditor<Record<string, unknown>>;
       editor.hass = this._hass;
       editor.cardIsEmbedded = true;
-      editor.hideTitle = true;
-      editor.setConfig(this._globalEditorConfig(section));
+      // One name for every environment's card would mean nothing.
+      editor.hideTitle = deviceId === undefined;
+      const override = deviceId === undefined ? undefined : this._config?.environments_overrides?.[deviceId];
+      editor.setConfig({
+        ...CARD_DEFAULTS[section],
+        ...sectionSettings(this._config ?? {}, section, override),
+        type: CARD_TYPE[section],
+        // The Schedules card has no device_id; the list cards' editors take
+        // it as the environment they're about.
+        ...(section === 'schedules' ? {} : { device_id: deviceId ?? '' })
+      });
     };
   }
 
-  /** Reverse of _globalEditorConfig, and fully generic in the same way:
-   * every key the embedded editor emits except type/device_id gets
-   * written to `${prefix}_${key}` on Overview's own config, whatever
-   * that key happens to be — no field list needed here either, since
-   * the data any embedded editor emits is exactly the data it was given
-   * (via _globalEditorConfig's own generic prefix scan) plus whatever
-   * the user changed. This is what makes adding a new field to one of
-   * these cards' editors "just work" on both the read and write-back
-   * directions, with nothing in this file to remember to touch at all —
-   * see docs/architecture.md §4 for why this scan needs no exceptions.
-   * Doesn't re-implement the Environment editor's own "drop
-   * custom_sections once mode leaves custom" cleanup: that already
-   * happened inside the embedded editor's own _valueChanged before
-   * this ever fires, so
-   * `emitted.custom_sections` is already correctly absent by the time
-   * it gets here — trusting that rather than duplicating the same
-   * conditional a second time.
+  /** Saves what an embedded editor emitted as the section's defaults, or as
+   * one environment's override. Every field goes through, so one added to a
+   * card's editor is saved with nothing to change here.
    *
    * Stops the embedded editor's own config-changed (its own card type,
    * with an empty device_id) from bubbling on to Home Assistant's card
    * dialog, which would otherwise preview that config instead of the
    * Overview's. */
-  private _globalSectionChanged(section: 'environments' | 'vulnerabilities' | 'stacks' | 'containers' | 'schedules' | 'updates') {
+  private _embeddedChanged(section: OverviewSection, deviceId?: string) {
     return (ev: CustomEvent<{ config: Record<string, unknown> }>): void => {
       ev.stopPropagation();
-      const prefix = DockhandOverviewCardEditor.GLOBAL_SECTION_PREFIX[section];
-      const next: Record<string, unknown> = { ...this._config };
-      for (const [field, value] of Object.entries(ev.detail.config)) {
-        if (field === 'type' || field === 'device_id') continue;
-        const overviewKey = `${prefix}_${field}`;
-        if (value === undefined) {
-          delete next[overviewKey];
-        } else {
-          next[overviewKey] = value;
-        }
+      const defaults = CARD_DEFAULTS[section];
+      if (deviceId === undefined) {
+        const prefix = `${SECTION_PREFIX[section]}_`;
+        const rest = Object.entries(this._config ?? {}).filter(([key]) => !key.startsWith(prefix));
+        const saved = Object.entries(fieldsToSave(ev.detail.config, defaults, defaults)).map(([key, value]) => [`${prefix}${key}`, value]);
+        this._config = Object.fromEntries([...rest, ...saved]) as unknown as DockhandOverviewCardConfig;
+        fireEvent(this, 'config-changed', { config: this._config });
+        return;
       }
-      this._config = next as DockhandOverviewCardConfig;
-      fireEvent(this, 'config-changed', { config: this._config });
+      const shared = { ...defaults, ...sectionSettings(this._config ?? {}, section, undefined) };
+      this._saveOverride(deviceId, OVERRIDE_KEY[section], fieldsToSave(ev.detail.config, shared, defaults));
     };
   }
 
-  /** Merges one card-type section's override for one environment, pruning
-   * empty leaves so a cleared-out override doesn't linger as `{}` in the
-   * saved config — same hygiene as exclude_device_ids/environments_order
-   * elsewhere in this editor. */
-  private _updateSectionOverride<K extends keyof EnvironmentOverride>(deviceId: string, section: K, value: EnvironmentOverride[K]): void {
+  /** One section's override for one environment, leaving no empty objects
+   * behind once the last one is cleared. */
+  private _saveOverride(deviceId: string, key: keyof EnvironmentOverride, value: Record<string, unknown>): void {
     const overrides: Record<string, EnvironmentOverride> = { ...(this._config?.environments_overrides ?? {}) };
-    const envOverride: EnvironmentOverride = { ...(overrides[deviceId] ?? {}) };
-    const isEmpty = !value || Object.values(value).every((v) => v === undefined || v === '' || (Array.isArray(v) && v.length === 0));
-
-    if (isEmpty) {
-      delete envOverride[section];
-    } else {
-      envOverride[section] = value;
-    }
-
-    if (Object.keys(envOverride).length === 0) {
-      delete overrides[deviceId];
-    } else {
-      overrides[deviceId] = envOverride;
-    }
-
+    const environment: EnvironmentOverride = { ...(overrides[deviceId] ?? {}), [key]: value };
+    if (Object.keys(value).length === 0) delete environment[key];
+    if (Object.keys(environment).length > 0) overrides[deviceId] = environment;
+    else delete overrides[deviceId];
     this._updateConfig({ environments_overrides: Object.keys(overrides).length > 0 ? overrides : undefined });
-  }
-
-  /** Takes everything the embedded editor emits except type/device_id, so
-   * a field added to one of those editors is saved here with nothing to
-   * update. Safe without the exceptions _globalEditorConfig's prefix scan
-   * reasons about, because each embedded editor is only ever given this
-   * one environment's override for this one section. */
-  private _overrideSectionChanged<K extends 'environment' | 'vulnerabilities' | 'stacks' | 'containers' | 'schedules' | 'updates'>(deviceId: string, section: K) {
-    return (ev: CustomEvent<{ config: Record<string, unknown> }>): void => {
-      ev.stopPropagation();
-      const value = Object.fromEntries(Object.entries(ev.detail.config).filter(([key]) => key !== 'type' && key !== 'device_id'));
-      this._updateSectionOverride(deviceId, section, value as EnvironmentOverride[K]);
-    };
   }
 
   private _closeDetail = (ev: Event): void => {
@@ -730,9 +526,7 @@ export class DockhandOverviewCardEditor extends LitElement implements LovelaceCa
     this._updateConfig({ section_order: newOrder });
   }
 
-  /** See DockhandStacksCardEditor's identical method (dockhand-stacks-
-   * card/editor.ts) for the full reasoning — see common/config-utils.ts's
-   * stripUndefinedKeys. */
+  /** A patch key set to `undefined` removes that key. */
   private _updateConfig(partial: Partial<DockhandOverviewCardConfig>): void {
     if (!this._config) return;
     this._config = stripUndefinedKeys({ ...this._config, ...partial }) as DockhandOverviewCardConfig;

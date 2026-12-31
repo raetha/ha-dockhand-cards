@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Trascina per riordinare; gli ambienti esclusi restano in elenco, attenuati. Con uno solo, la dashboard si apre sulla pagina di quell’ambiente invece che su una panoramica, utile per una dashboard per ambiente.',
   dashboard_overview_layout_hint: 'Trascina le schede tra le colonne, o su «Nascondi» per escluderle, e apri le impostazioni di una scheda con la sua matita. Tre o più ambienti occupano due colonne, quindi la pagina ha una colonna in più di quelle impostate qui.',
   dashboard_columns: 'Colonne',
+  dashboard_columns_fewer: 'Meno colonne',
+  dashboard_columns_more: 'Più colonne',
   dashboard_column: 'Colonna {n}',
   dashboard_applies_container: 'Queste impostazioni valgono per ogni scheda Container in ogni pagina dei container.',
   dashboard_applies_stack: 'Queste impostazioni valgono per ogni scheda Stack in ogni pagina degli stack.',

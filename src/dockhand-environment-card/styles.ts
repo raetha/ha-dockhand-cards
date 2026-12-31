@@ -77,11 +77,7 @@ export const cardStyles = css`
     border: 1px solid var(--divider-color);
     border-radius: 6px;
     padding: 4px 8px;
-    /* Reconsidered from xs: unlike everything else on this card, a
-     * tooltip only exists while actively hovering — it never competes
-     * with other content for permanent screen space, so there's no
-     * density reason to keep it smaller than the content it's
-     * describing. Matches the card's own content-body size instead. */
+    /* The rows' own size: it only shows while hovering. */
     font-size: var(--ha-font-size-s, 12px);
     white-space: nowrap;
     pointer-events: none;
@@ -122,13 +118,8 @@ export const cardStyles = css`
     flex: 1;
     min-width: 0;
   }
-  /* Same context-padding contribution the shared mechanism gives
-   * .body/.section/.list/.grid-2's own children (common/shared-
-   * styles.ts) — kept local since .disk-legend/.full-left/.full-right
-   * are all card-specific, not a shared concept, but need the
-   * identical 4px top/bottom so their own direct children compose into
-   * the standard 8px rhythm the same way every other container on this
-   * card does. */
+  /* This card's own containers give their children the rows' padding, as
+   * the shared ones do (shared-styles.ts). */
   .disk-legend > *,
   .full-left > *:not(.section):not(.grid-2):not(.divider),
   .full-right > *:not(.section):not(.grid-2):not(.divider) {
@@ -161,18 +152,8 @@ export const cardStyles = css`
     flex-direction: column;
   }
   @container (max-width: 699.98px) {
-    /* Below 700px, .full-layout falls back to normal block flow (no
-     * grid — see the min-width query below), so full-left and
-     * full-right stack instead of sitting side-by-side, making
-     * full-left's own last section and full-right's own first section
-     * adjacent with nothing between them. joinWithDividers only ever
-     * places dividers within its own single list (see
-     * common/section-join.ts), never at the seam between two entirely
-     * separate calls like full-left's own and full-right's own — so
-     * this boundary needs its own, explicit separator here, added
-     * specifically for the stacked case (the side-by-side case below
-     * uses a border-left instead, which already serves the same
-     * purpose there). */
+    /* Stacked, the right column follows the left one, and joinWithDividers
+     * only separates sections within a column. */
     .full-right {
       border-top: 1px solid var(--divider-color);
       padding-top: 4px;

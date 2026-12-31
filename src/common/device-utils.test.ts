@@ -232,7 +232,6 @@ describe('schedule device resolution', () => {
   });
 });
 
-
 describe('devices that are not what a lookup expects', () => {
   const foreign = makeDevice({ id: 'foreign', identifiers: [['other', 'env_1'], ['other', 'container_1_web'], ['other', 'stack_1_core']] });
   const group = makeDevice({ id: 'group', identifiers: [['dockhand', 'env_1_Containers']] });
@@ -318,5 +317,35 @@ describe('getInstanceName', () => {
     expect(getInstanceName(makeHass({ devices: [env] }), env)).toBe('dockhand.local:3000');
     const other = makeDevice({ id: 'inst2', config_entry_id: 'entry2', identifiers: [['dockhand', 'entry2_instance']], name: 'dockhand2' });
     expect(getInstanceName(makeHass({ devices: [env, other] }), env)).toBe('dockhand.local:3000');
+  });
+});
+
+describe('names that look like another kind of identifier', () => {
+  // Docker allows underscores in names, so a name can spell out any of the
+  // identifier types; only what stands before the env_id says what it is.
+  const device = (id: string, identifier: string) => makeDevice({ id, identifiers: [['dockhand', identifier]], config_entry_id: 'entryA' });
+  const env1 = device('env1', 'entryA_env_1');
+  const env2 = device('env2', 'entryA_env_2');
+  const containerNamedEnv = device('c-env', 'entryA_container_1_my_env_2');
+  const containerNamedStack = device('c-stack', 'entryA_container_1_x_stack_2_y');
+  const stackNamedContainer = device('s-container', 'entryA_stack_1_x_container_2_y');
+  const volumeNamedAll = device('v', 'entryA_volume_1_x_schedule_1_container_2_y_schedules_hub');
+  const hass = makeHass({ devices: [env1, env2, containerNamedEnv, containerNamedStack, stackNamedContainer, volumeNamedAll] });
+
+  it('a container or volume is never an environment, a schedule or the schedules hub', () => {
+    expect(getEnvironmentDevices(hass).map((d) => d.deviceId).sort()).toEqual(['env1', 'env2']);
+    expect(getAllScheduleDevices(hass)).toEqual([]);
+    expect(getScheduleHubDevices(hass)).toEqual([]);
+  });
+
+  it('containers and stacks stay in their own environment and kind', () => {
+    expect(getContainerDevicesForEnvironment(hass, env1).map((d) => d.id)).toEqual(['c-env', 'c-stack']);
+    expect(getStackDevicesForEnvironment(hass, env1).map((d) => d.id)).toEqual(['s-container']);
+    expect(getContainerDevicesForEnvironment(hass, env2)).toEqual([]);
+    expect(getStackDevicesForEnvironment(hass, env2)).toEqual([]);
+    expect(getEnvIdForContainerDevice(containerNamedStack)).toBe(1);
+    expect(getEnvIdForStackDevice(containerNamedStack)).toBeNull();
+    expect(getEnvIdForStackDevice(stackNamedContainer)).toBe(1);
+    expect(getContainerName(containerNamedStack)).toBe('x_stack_2_y');
   });
 });

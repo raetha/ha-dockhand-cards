@@ -44,7 +44,7 @@ And `name-crowded-by-pills`: a row whose name is cut short (to less than 6em, or
 
 ## How it works
 
-- **`mock-data.mjs`** builds `hass.devices`, `hass.entities` and `hass.states` as ha-dockhand 2.0 makes them: four environments (Nebula, Aurora, Orion offline, Vega), each with the same stacks and containers, plus schedules. Device identifiers, `translation_key`s, states and attributes follow ha-dockhand's own (`docs/development.md` → "Test data looks like Home Assistant's"); counts are worked out from the containers and stacks listed, so they can't disagree. Every name and value is made up.
+- **`mock-data.mjs`** builds `hass.devices`, `hass.entities` and `hass.states` as ha-dockhand 2.0 makes them: four environments (Nebula, Aurora, Orion offline, Vega), each with stacks and containers of its own, plus schedules. Device identifiers, `translation_key`s, states and attributes follow ha-dockhand's own (`docs/development.md` → "Test data looks like Home Assistant's"); counts are worked out from the containers and stacks listed, so they can't disagree. Every name and value is made up.
 - **`ha-shims.mjs`** stands in for the Home Assistant elements the cards and editors use (`ha-icon`, `ha-state-icon`, `ha-card`, `ha-switch`, `ha-form` and a few more), enough to render them, not to match Home Assistant's styling exactly. Icons are real MDI paths: `icon-paths.json` holds the ones used, and `ha-state-icon` resolves an entity's icon from ha-dockhand's icon translations (`entity-icons.json`), as Home Assistant does. The shims change their DOM in a microtask, since changing it during Lit's own render throws inside Lit. `dockhand-icons.js` is a copy of ha-dockhand's icon set (`custom_components/dockhand/static/dockhand-icons.js`), which Home Assistant loads on every page, for `dockhand:logo`; copy it again when ha-dockhand's icon changes.
 - **`index.html`** loads the built bundle, Roboto (another font's metrics would shift text in the screenshots) and Home Assistant's theme variables for both themes (`?theme=light`), and mounts cards, editors and dashboard pages on request.
 
@@ -66,5 +66,5 @@ With the harness served as for screenshots: copies every container and stack `--
 
 ## Limitations
 
-- The CPU and memory sparklines draw a generated wave (`hass.callApi` is stubbed).
+- The CPU and memory charts draw a generated wave (`hass.callApi` answers as Home Assistant's history API does).
 - `out/` and the copied bundles are git-ignored: rebuild and regenerate rather than expect them.

@@ -32,31 +32,12 @@ export function getTotalPendingUpdates(hass: HomeAssistant, deviceIds: string[])
   return deviceIds.reduce((sum, deviceId) => sum + (pendingCount(hass, getPendingUpdatesEntityId(hass, deviceId)) ?? 0), 0);
 }
 
-/** Builds the `visibility:` config HA's own hui-card.ts natively
- * understands (a real, first-class dashboard feature — see
- * docs/architecture.md for why this replaced an earlier
- * getGridOptions()-based approach). One numeric_state condition per
- * environment device, OR'd together when there's more than one — HA's
- * own condition schema, not something this card invented.
- *
- * Deliberately NOT one condition per individual container's own update
- * entity, despite that being what actually determines "pending" per
- * container — tried exactly that first, and reverted it for two real
- * problems, not hypothetical ones. First: a `visibility:` array is
- * baked into saved YAML at edit time, but individual containers come
- * and go (recreated on every image update, added, removed) — a config
- * built today would silently go stale the moment the container set
- * changed, missing a new container's update or referencing one that no
- * longer exists, with no indication anything needed re-saving. Second:
- * scale — a real environment with 50+ containers turned this into a
- * 50+ condition array, for one toggle. The per-environment aggregate
- * entity this reverted to has neither problem: one stable id per
- * environment that never changes as containers churn, and the array
- * stays exactly N-environments long regardless of container count.
- * Returns undefined if no device resolves to a usable entity, so
- * callers can tell "nothing to build" apart from "build an empty
- * array".
- */
+/** Home Assistant's own card visibility condition for the Updates card: one
+ * numeric_state per environment, any of them (`or`). It's saved in the
+ * dashboard's YAML, so it reads each environment's one Pending updates
+ * sensor rather than the update entities, which come and go as containers
+ * are recreated (docs/architecture.md §9). Undefined when no environment
+ * has that sensor. */
 export function buildUpdatesVisibilityCondition(
   hass: HomeAssistant,
   deviceIds: string[]
@@ -73,4 +54,25 @@ export function buildUpdatesVisibilityCondition(
   if (conditions.length === 0) return undefined;
   if (conditions.length === 1) return conditions;
   return [{ condition: 'or', conditions }];
+}
+
+/** A condition this card's editor wrote: "above 0" on a Pending updates
+ * sensor, one that's gone (its environment removed, or renamed) included,
+ * or on the attribute releases before 2.0 read. */
+function isUpdatesCondition(hass: HomeAssistant, condition: unknown): boolean {
+  if (typeof condition !== 'object' || condition === null) return false;
+  const c = condition as Record<string, unknown>;
+  if (c.condition === 'or') return Array.isArray(c.conditions) && c.conditions.length > 0 && c.conditions.every((inner) => isUpdatesCondition(hass, inner));
+  if (c.condition !== 'numeric_state' || c.above !== 0 || c.below !== undefined || typeof c.entity !== 'string') return false;
+  if (c.attribute !== undefined) return c.attribute === 'pending_updates' || c.attribute === 'pending_updates_total';
+  return !hass.states[c.entity] || hass.entities?.[c.entity]?.translation_key === 'pending_updates';
+}
+
+/** The card's `visibility:` with this editor's condition in it, or without
+ * it when `deviceIds` is undefined. Conditions the user added on the card's
+ * Visibility tab stay. Undefined when none are left. */
+export function updateVisibility(hass: HomeAssistant, visibility: unknown, deviceIds: string[] | undefined): Record<string, unknown>[] | undefined {
+  const own = Array.isArray(visibility) ? (visibility as Record<string, unknown>[]).filter((c) => !isUpdatesCondition(hass, c)) : [];
+  const conditions = [...own, ...((deviceIds && buildUpdatesVisibilityCondition(hass, deviceIds)) ?? [])];
+  return conditions.length ? conditions : undefined;
 }
