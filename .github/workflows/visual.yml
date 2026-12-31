@@ -1,0 +1,93 @@
+name: Visual checks
+
+# A review's browser checks, for a session with no browser of its own: the released cards against
+# this branch's, in both themes, plus the accessibility check and the benchmark. Everything a
+# session needs to read is in the job log.
+
+on:
+  push:
+    branches: [try/visual-checks]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BASE: "2.3.1"
+      PLAYWRIGHT_VERSION: "1.66.1"
+      PILLOW_VERSION: "13.0.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Build this branch
+        run: |
+          npm ci
+          npm run build
+
+      - name: Get the released cards
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          mkdir base
+          gh release download "$BASE" --dir base --pattern '*.js'
+          ls -l base dist
+
+      - name: Set up the harness
+        working-directory: scripts/screenshot-harness
+        run: |
+          npm ci
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet "playwright==$PLAYWRIGHT_VERSION" "pillow==$PILLOW_VERSION"
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
+          (python3 -m http.server 8931 >/dev/null 2>&1 &)
+
+      - name: Screenshots of both builds, both themes
+        working-directory: scripts/screenshot-harness
+        run: |
+          py="$RUNNER_TEMP/venv/bin/python"
+          for build in base dist; do
+            cp ../../$build/*.js .
+            "$py" screenshot.py
+            "$py" screenshot.py --light
+            "$py" screenshot-editors.py
+            mv out "out-$build"
+          done
+
+      - name: Compare
+        if: always()
+        working-directory: scripts/screenshot-harness
+        run: |
+          py="$RUNNER_TEMP/venv/bin/python"
+          echo "== released against this branch"
+          "$py" compare.py out-base out-dist
+          echo "== docs/images against this branch"
+          "$py" compare.py ../../docs/images out-dist
+
+      - name: Accessibility
+        if: always()
+        working-directory: scripts/screenshot-harness
+        run: '"$RUNNER_TEMP/venv/bin/python" a11y.py --verbose'
+
+      - name: Benchmark, released then this branch
+        if: always()
+        working-directory: scripts/screenshot-harness
+        run: |
+          for build in base dist; do
+            cp ../../$build/*.js .
+            echo "== $build"; "$RUNNER_TEMP/venv/bin/python" bench.py
+          done
