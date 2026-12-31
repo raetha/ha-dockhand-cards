@@ -10,6 +10,8 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-31
+
 A round of fixes: Overview card settings that stick, a CPU and memory history that keeps going, and narrow cards that no longer cut things off. Nothing to do before upgrading.
 
 ### Fixed
@@ -812,7 +814,8 @@ so a user's own icon customization is reflected automatically.
   from `hass.language`. Custom mode's section-checkbox labels specifically are English-only for
   now — see `docs/BACKLOG.md`.
 
-[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.1...HEAD
+[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.2...HEAD
+[2.3.2]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.1...2.3.2
 [2.3.1]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...2.2.0
