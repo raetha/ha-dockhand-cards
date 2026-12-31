@@ -5,7 +5,7 @@ Quality, security and housekeeping reviews of the cards, their tooling and CI. R
 ## Checklist for a full review
 
 1. **Open pull requests**, Dependabot's especially (`gh api "repos/raetha/ha-dockhand-cards/pulls?state=open"`; sessions have the REST API, not GraphQL, so `gh pr list` fails). For each: read the diff; check its CI passed (`gh api repos/raetha/ha-dockhand-cards/commits/<sha>/check-runs`); for a GitHub Action, check the pinned commit is the tag it claims (`git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>`); for an npm package, its release notes. Squash-merge good ones into `dev` (`gh api -X PUT repos/raetha/ha-dockhand-cards/pulls/<n>/merge -f merge_method=squash`), never into `main`. Record any held back, and why.
-2. **Security alerts.** Sessions can't read the repository's code scanning, Dependabot or secret scanning alerts (403): ask the owner for their titles, and run the checks here: `npm audit`, and CodeQL (the bundle from `github/codeql-action` releases; `codeql database create --build-mode=none` over a copy of the tracked files only, then `database analyze` with the `javascript-security-and-quality` and `actions-security-and-quality` suites).
+2. **Security alerts.** Try Dependabot's alerts (`gh api "repos/raetha/ha-dockhand-cards/dependabot/alerts?state=open"`). Sessions can't read code scanning or secret scanning alerts (403), and may not be able to read Dependabot's: ask the owner for the titles of those, and run the checks here: `npm audit`, and CodeQL (the bundle from `github/codeql-action` releases; `codeql database create --build-mode=none` over a copy of the tracked files only, then `database analyze` with the `javascript-security-and-quality` and `actions-security-and-quality` suites).
 3. **Tests and build:** `npm run verify`; `scripts/screenshot-harness/a11y.py` (no violations).
 4. **Quality bar:** every item in `docs/quality.md` still true of the code.
 5. **Security of the design:** the cards only read Home Assistant state (never Dockhand's API); nothing a card renders is inserted as raw HTML; links built from entity data (release notes, configuration URLs) are safe to open.
@@ -14,6 +14,15 @@ Quality, security and housekeeping reviews of the cards, their tooling and CI. R
 8. **Performance:** measure, don't just read. Serve the harness and run `scripts/screenshot-harness/bench.py` (`--copies`, `--others` set the size): each card's first render and its update when an unrelated state changes, which Home Assistant sends many times a second. Look for work that grows with devices × entities, and for work an update repeats when nothing the card shows changed. Also the shipped bundle's size.
 9. **Leftovers:** finished experiments, backward compatibility nobody needs (see `docs/backlog.md`'s 2.0.0 items), unused code, stale comments and docs (`CLAUDE.md`, `docs/development.md`, the README).
 10. **Record it:** a dated section below, and changelog lines for anything users notice.
+
+## 2026-12-30: review of the build tooling's security fixes
+
+A review of one change (#158), not the whole checklist: Dependabot's alerts #19 to #27 and its minimatch pull request (#157).
+
+- Nothing that ships is affected: the alerts are for `html-minifier-next` (run at build time, on the cards' own templates) and minimatch (used by the linter), and none of their code is in the 2.3.1 bundles.
+- `html-minifier` 5.x is the original package under its new maintainer: its original author is still an npm maintainer, the original repository points to the new one, and 5.8.3 was published by that repository's own workflow (npm provenance). Its last fix for these advisories is in 5.6.4. No other template minifier plugin helps yet: the maintained ones still depend on `html-minifier-next`. The owner chose to keep the Lit plugin with the override.
+- Lockfile: every entry matches the registry's integrity hash; only build-only packages changed. Full `npm audit`: nothing. `npm run verify` passes.
+- What ships: a build of `dev` before the change is byte-for-byte the released 2.3.1. After it, the editor and language files are the same and 71 strings in the card bundle differ, in whitespace only. Every card was mounted from both bundles in jsdom against the harness's mock data (125 configurations): same elements and attributes, and each whitespace difference sits where the cards' CSS doesn't lay it out. Not done: `screenshot.py` and `a11y.py`, since the session couldn't install Chromium; run them at the next release review.
 
 ## 2026-12-22: release check for 2.3.1
 
