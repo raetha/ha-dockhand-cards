@@ -77,6 +77,19 @@ jobs:
           "$py" compare.py out-base out-dist
           echo "== docs/images against this branch"
           "$py" compare.py ../../docs/images out-dist
+          mkdir few-docs few-dist
+          for name in env-standard dashboard-overview-light; do cp ../../docs/images/$name.png few-docs; cp out-dist/$name.png few-dist; done
+          "$py" compare.py few-docs few-dist --show
+
+      - name: Extremes, released then this branch
+        if: always()
+        working-directory: scripts/screenshot-harness
+        run: |
+          cp ../../base/*.js .
+          "$RUNNER_TEMP/venv/bin/python" extremes.py
+          cp ../../dist/*.js .
+          echo "== == this branch"
+          "$RUNNER_TEMP/venv/bin/python" extremes.py --show
 
       - name: Accessibility
         if: always()
