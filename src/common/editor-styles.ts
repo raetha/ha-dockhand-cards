@@ -85,55 +85,23 @@ export const editorFormStyles = css`
  */
 export const sortableRowStyles = css`
   ha-expansion-panel {
-    /* ha-expansion-panel itself has zero margin natively (confirmed
-     * against HA frontend source: :host { display: block; }, nothing
-     * else) — without this, adjacent panels (or a panel next to a
-     * <ha-form>) sit with zero gap between them, and there's no native
-     * equivalent to fall back on for this specific spacing. Same token
-     * as editorFormStyles' own ha-form rule above, not just the same
-     * current value, so the two stay in sync automatically. */
+    /* It has none of its own; the same as between forms (above). */
     margin: var(--ha-space-4, 16px) 0;
   }
-  /* 12px uniform — confirmed directly against HA's own ha-form-expandable
-   * component (src/components/ha-form/ha-form-expandable.ts): that's
-   * exactly what it sets on its own .content, overriding
-   * ha-expansion-panel's bare native default (0 8px) the same way this
-   * rule does. This repo's hand-built panels (the Environments section,
-   * Overview's own three) still need this rule explicitly — they don't
-   * get ha-form-expandable's styling for free the way this repo's other
-   * nine expandable-content sections now do, since those switched to
-   * HA's native type: 'expandable' schema type and render through the
-   * real component directly. */
+  /* As Home Assistant's own ha-form-expandable pads its content, for the
+   * panels built by hand. */
   ha-expansion-panel .content {
     padding: 12px;
   }
-  /* Confirmed directly against HA's own shared configElementStyle
-   * (src/panels/lovelace/editor/config-elements/config-elements-style.ts):
-   * resets whatever's slotted as the header — h3, span, div, doesn't
-   * matter which — to inherit ha-expansion-panel's own #summary styling
-   * (font-weight: var(--ha-font-weight-medium) already applied there)
-   * rather than carry the element's own browser-default styling (an h3's
-   * bold/oversized defaults, for instance). This is the actual fix for
-   * what an earlier, now-removed custom h3 { ... } rule in this file
-   * was trying (and getting subtly wrong, with different hand-picked
-   * values) to solve — HA already has a clean, generic answer for this
-   * that doesn't care which element a header happens to use. */
+  /* The panel's own header style, whatever element is the header, as in
+   * Home Assistant's editors (config-elements-style.ts). */
   ha-expansion-panel > *[slot='header'] {
     margin: 0;
     font-size: inherit;
     font-weight: inherit;
   }
-  /* Matches HA's own hui-heading-badges-editor.ts as closely as this
-   * repo's own row shape allows — checked directly against source, not
-   * approximated. Their .badges container is display:flex;
-   * flex-direction:column; gap: var(--ha-space-2) (8px), with each row
-   * itself (.badge) carrying no padding or margin of its own at all —
-   * every bit of inter-row spacing lives on the container as a single
-   * gap, not spread across N rows' own margins.
-   *
-   * HA's spacing tokens (resources/theme/core.globals.ts) rather than
-   * pixels, so this follows HA's scale; the fallbacks are for versions
-   * without them. */
+  /* Spaced as Home Assistant's own list of badges in an editor
+   * (hui-heading-badges-editor.ts), with its tokens. */
   .order-list {
     display: flex;
     flex-direction: column;
@@ -143,17 +111,10 @@ export const sortableRowStyles = css`
     display: flex;
     align-items: center;
     gap: var(--ha-space-2, 8px);
-    /* No border-bottom — checked directly against the same
-     * hui-heading-badges-editor.ts: it has a li[divider] CSS rule but
-     * never actually sets the divider attribute anywhere in its own
-     * markup, so it's dead code in HA's own file, not evidence of a
-     * convention to match. Their row list genuinely has no between-row
-     * lines by default; ours shouldn't either. */
   }
-  /* A hidden entry still needs a readable name (it's the one you'd
-   * un-hide), so it's dimmed with the secondary text color — 4.5:1 or
-   * better in HA's themes — rather than opacity, which took it to about
-   * 3:1. Only the drag handle fades. */
+  /* A hidden entry's name stays readable, since it's what you'd show
+   * again: the secondary text color, 4.5:1 or better in Home Assistant's
+   * themes. Only the handle fades. */
   .order-row.hidden .order-name {
     color: var(--secondary-text-color);
   }
@@ -178,17 +139,7 @@ export const sortableRowStyles = css`
   .row-actions {
     display: flex;
     align-items: center;
-    /* Reserves the same vertical space whether or not the exclude toggle
-     * actually renders inside it (see environment-scope.ts's
-     * showExcludeToggle), so the same list doesn't look visibly denser
-     * depending on which context it's shown in. var(--ha-space-9) —
-     * 36px, not ha-icon-button's own 48px default touch-target height —
-     * confirmed directly against hui-heading-badges-editor.ts's own
-     * .remove-icon/.edit-icon rule, not approximated: this repo's own
-     * closest real precedent for "a row list inside a card editor,"
-     * using the same token so both this and .row-action-btn's own size
-     * below track a single source of truth rather than two independently
-     * hand-typed 36px values that could quietly drift apart. */
+    /* The button's height, with or without a button in the row. */
     min-height: var(--ha-space-9, 36px);
   }
   .row-action-btn {

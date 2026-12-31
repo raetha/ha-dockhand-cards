@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { DockhandStackCard } from './card';
 import { makeDevice, makeEntity, makeHass, makeState } from '../common/test-fixtures';
 import type { HomeAssistant } from '../common/ha-types';
-import { mount as mountTag, type Lit } from '../common/mount.test-helpers';
+import { mount as mountTag, rendered, type Lit } from '../common/mount.test-helpers';
 
 type StackCardElement = Lit;
 
@@ -42,6 +42,22 @@ describe('Stack card resource stats', () => {
     const root = card.shadowRoot!;
     expect(root.querySelectorAll('.bar-track')).toHaveLength(2);
     expect(root.querySelectorAll('.grid-2 .row')).toHaveLength(4);
+  });
+
+  it("puts the pairs one per line when they don't fit side by side", async () => {
+    const card = await mount(hassWithStack(true));
+    const grid = card.shadowRoot!.querySelector<HTMLElement>('.grid-2')!;
+    for (const part of grid.querySelectorAll('.row > *')) part.getBoundingClientRect = () => ({ width: 70 }) as DOMRect;
+    const fit = async (width: number): Promise<boolean> => {
+      Object.defineProperty(grid, 'clientWidth', { value: width, configurable: true });
+      card.hass = hassWithStack(true);
+      card.shadowRoot!.querySelector('.grid-2 .row')!.append('');
+      (card as unknown as { requestUpdate(): void }).requestUpdate();
+      await rendered(card);
+      return grid.classList.contains('stacked');
+    };
+    expect(await fit(240)).toBe(true);
+    expect(await fit(400)).toBe(false);
   });
 
   it('opens the CPU entity when its row is clicked', async () => {

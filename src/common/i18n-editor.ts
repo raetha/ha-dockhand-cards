@@ -12,18 +12,6 @@ import { editor as en } from '../i18n/en';
 
 export type EditorTranslationKey = keyof typeof en;
 
-
-
-
-
-
-
-
-
-
-
-
-
 /** For tests that check every locale against English. */
 export const EDITOR_LOCALE_CODES = ['en', ...LANGUAGES];
 export const EDITOR_TRANSLATION_KEYS = Object.keys(en) as EditorTranslationKey[];

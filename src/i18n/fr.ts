@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Faites glisser pour réordonner ; les environnements retirés restent listés, estompés. Avec un seul, le tableau de bord s’ouvre sur la page de cet environnement plutôt que sur une vue d’ensemble, pratique pour un tableau de bord par environnement.',
   dashboard_overview_layout_hint: 'Faites glisser les cartes entre les colonnes, ou vers « Masquer » pour les retirer, et ouvrez les réglages d’une carte avec son crayon. À partir de trois, les environnements occupent deux colonnes : la page a alors une colonne de plus que le nombre réglé ici.',
   dashboard_columns: 'Colonnes',
+  dashboard_columns_fewer: 'Moins de colonnes',
+  dashboard_columns_more: 'Plus de colonnes',
   dashboard_column: 'Colonne {n}',
   dashboard_applies_container: 'Ces réglages concernent chaque carte Conteneur sur chaque page des conteneurs.',
   dashboard_applies_stack: 'Ces réglages concernent chaque carte Stack sur chaque page des stacks.',

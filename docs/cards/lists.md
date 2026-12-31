@@ -1,10 +1,10 @@
 # Choosing environments and filtering lists
 
-Shared by the cards that list items across environments: the [Stacks](stacks.md), [Containers](containers.md), [Updates](updates.md), [Schedules](schedules.md) and [Overview](overview.md) cards. [All cards](../../README.md#cards)
+Shared by the cards that list items across environments: the [Stacks](stacks.md), [Containers](containers.md), [Updates](updates.md), [Schedules](schedules.md) and [Overview](overview.md) cards; the [Vulnerability](vulnerability.md) card and the [dashboard](../dashboard.md) choose environments the same way. [All cards](../../README.md#cards)
 
 ## Choosing environments
 
-Every multi-environment card (Stacks, Containers, Updates, Schedules and Overview) has the same **Environments** section in its editor:
+Every multi-environment card (Stacks, Containers, Updates, Schedules, Vulnerability and Overview) has the same **Environments** section in its editor:
 
 - **Drag** to reorder — sets the order of environment groups
 - **Eye icon** to include or leave out one environment

@@ -87,21 +87,6 @@ const EVENT_GROUP: Record<string, string> = {
 const EVENT_COLOR: Record<string, string> = Object.fromEntries(Object.entries(EVENT_GROUP).map(([action, group]) => [action, `var(--dockhand-event-${group}-color)`]));
 const EVENT_COLOR_DEFAULT = 'var(--dockhand-event-other-color)';
 
-/** Resolves an event's raw action string to the key EVENT_ICON/EVENT_COLOR
- * are keyed by. Every action except health_status is already a bare word
- * and matches directly. health_status is the one deliberate exception:
- * Dockhand's own stored value is a compound string like
- * "health_status: healthy" or "health_status: unhealthy" (verified in
- * Dockhand's subprocess-manager.ts), which doesn't match a plain
- * dictionary lookup on 'health_status' — including, apparently, in
- * Dockhand's own frontend, whose switch/case does a strict-equality
- * match and so never actually hits its 'health_status' case either. This
- * intentionally does NOT replicate that — health events colored the same
- * generic gray as an unrecognized action is a real loss (a container
- * going unhealthy should stand out), and matching a probable oversight
- * exactly has less value than matching Dockhand's evident intent. If
- * Dockhand fixes this upstream later, this still produces the same
- * result either way. */
 /** The environment's pending update count, matching the Updates card's rows
  * (one per update entity that's on), with a tooltip breaking it down when
  * there's more than one kind. Each count is its own sensor (ha-dockhand
@@ -120,6 +105,9 @@ export function pendingUpdateSummary(
   return { count: counts.total ?? 0, title: parts.length > 1 ? `${title} — ${parts.join(', ')}` : title };
 }
 
+/** The key of EVENT_ICON and EVENT_COLOR for an event's action. Dockhand
+ * stores a health event as "health_status: healthy" (its
+ * subprocess-manager.ts); every other action is a bare word. */
 export function eventLookupKey(action: string): string {
   return action.startsWith('health_status') ? 'health_status' : action;
 }
@@ -128,6 +116,16 @@ interface RecentEvent {
   container_name?: string;
   action?: string;
   timestamp?: string;
+}
+
+const HISTORY_WINDOW_MS = 15 * 60 * 1000;
+
+/** One state from Home Assistant's history API; only a series' first one
+ * has its entity_id (`minimal_response`). */
+interface HistoryState {
+  entity_id?: string;
+  state: string;
+  last_changed?: string;
 }
 
 interface HistoryPoint {
@@ -151,7 +149,6 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
   @state() private _memHistory: HistoryPoint[] = [];
   @state() private _hoverPoint: { chart: 'cpu' | 'mem'; xFraction: number; point: HistoryPoint } | null = null;
   private _historyFetchedFor: string | null = null;
-  private _historyEntityIds: [string | undefined, string | undefined] = [undefined, undefined];
   private _historyRefreshTimer: number | null = null;
 
   set hass(hass: HomeAssistant) {
@@ -222,116 +219,91 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
     const needsHistory =
       this._config.mode === 'full' ||
       (this._config.mode === 'custom' && (this._config.custom_sections ?? DEFAULT_CUSTOM_SECTIONS).includes('history_chart'));
-    if (!needsHistory) return;
+    if (!needsHistory) return this._stopHistory();
     const resolution = resolveEnvironmentEntities(this._hass, this._config.device_id, ['cpuUsage', 'memoryUsage']);
     const cpuId = resolution.found.cpuUsage?.entityId;
     const memId = resolution.found.memoryUsage?.entityId;
-    if (!cpuId && !memId) return;
+    if (!cpuId && !memId) return this._stopHistory();
 
-    this._historyEntityIds = [cpuId, memId];
     const key = `${cpuId ?? ''}|${memId ?? ''}`;
     if (this._historyFetchedFor === key) return;
+    this._stopHistory();
     this._historyFetchedFor = key;
+    // The chart is a moving window of the last 15 minutes, as Dockhand's
+    // own live chart is, so it's fetched again every minute.
     this._fetchHistory(cpuId, memId);
+    this._historyRefreshTimer = window.setInterval(() => this._fetchHistory(cpuId, memId), 60000);
+  }
 
-    // Dockhand's own chart is a short (15-minute), continuously-refreshed
-    // live window (see _fetchHistory), not a long historical trend view —
-    // a one-time fetch would go stale within minutes and start showing a
-    // window that's no longer actually "the last 15 minutes". Refresh on
-    // a timer to keep it current, same idea as Dockhand's own streaming
-    // endpoint. Set up once (guarded by the flag), not recreated on every
-    // render — updated() runs after every render, and this needs to
-    // survive across many of those.
-    if (!this._historyRefreshTimer) {
-      this._historyRefreshTimer = window.setInterval(() => {
-        const [c, m] = this._historyEntityIds;
-        if (c || m) this._fetchHistory(c, m);
-      }, 60000);
-    }
+  connectedCallback(): void {
+    super.connectedCallback();
+    // Home Assistant keeps a dashboard's cards when it's left and puts them
+    // back when it's opened again: updated() then restarts the history.
+    this.requestUpdate();
   }
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (this._historyRefreshTimer) {
-      window.clearInterval(this._historyRefreshTimer);
-      this._historyRefreshTimer = null;
-    }
+    this._stopHistory();
   }
 
-  /** Fetches the last 15 minutes of recorder history for the CPU/memory
-   * sensors, for the full-mode sparklines — matches Dockhand's own window
-   * exactly, traced from `METRICS_HISTORY_WINDOW_MS` in its
-   * `stats/stream/+server.ts` (explicitly commented there as "Target time
-   * window for metrics history charts (15 minutes)"), not assumed. This is
-   * Dockhand's own live, continuously-refreshed window, not a long
-   * historical trend view, hence the short duration and the periodic
-   * refresh in updated() — a 15-minute window fetched once would look
-   * stale within a few minutes rather than genuinely "the last 15
-   * minutes". Best-effort: a failed fetch (recorder not configured, entity
-   * has no history yet, etc.) just leaves the sparkline section out — see
-   * _renderHistoryCharts — rather than erroring the whole card. */
+  private _stopHistory(): void {
+    if (this._historyRefreshTimer !== null) window.clearInterval(this._historyRefreshTimer);
+    this._historyRefreshTimer = null;
+    this._historyFetchedFor = null;
+  }
+
+  /** Fetches the last 15 minutes of CPU and memory from the recorder: the
+   * window Dockhand's own chart shows (METRICS_HISTORY_WINDOW_MS in its
+   * stats/stream/+server.ts). Best effort: without a recorder, or before an
+   * entity has any history, the charts are left out. */
   private async _fetchHistory(cpuId: string | undefined, memId: string | undefined): Promise<void> {
     if (!this._hass) return;
     const ids = [cpuId, memId].filter((id): id is string => Boolean(id));
-    if (ids.length === 0) return;
 
     try {
-      const start = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-      const result = await this._hass.callApi<Array<Array<{ state: string; last_changed?: string }>>>(
+      const start = Date.now() - HISTORY_WINDOW_MS;
+      const result = await this._hass.callApi<HistoryState[][]>(
         'GET',
-        `history/period/${start}?filter_entity_id=${ids.join(',')}&minimal_response&no_attributes`
+        `history/period/${new Date(start).toISOString()}?filter_entity_id=${ids.join(',')}&minimal_response&no_attributes`
       );
-      const toPoints = (series: Array<{ state: string; last_changed?: string }> | undefined): HistoryPoint[] =>
-        (series ?? [])
+      // An entity with nothing recorded (excluded from the recorder, say) is
+      // left out of the answer, so a series is known by the entity_id its
+      // first state carries, not by its place.
+      const pointsFor = (id: string | undefined): HistoryPoint[] =>
+        (result.find((series) => id !== undefined && series[0]?.entity_id === id) ?? [])
           .map((p) => ({
-            value: Number(p.state),
-            timestampMs: p.last_changed ? new Date(p.last_changed).getTime() : NaN
+            value: numericState(p.state) ?? NaN,
+            timestampMs: Math.max(start, p.last_changed ? new Date(p.last_changed).getTime() : NaN)
           }))
-          .filter((p): p is HistoryPoint => Number.isFinite(p.value) && Number.isFinite(p.timestampMs));
-
-      if (ids.length === 2) {
-        this._cpuHistory = toPoints(result[0]);
-        this._memHistory = toPoints(result[1]);
-      } else if (cpuId) {
-        this._cpuHistory = toPoints(result[0]);
-        this._memHistory = [];
-      } else {
-        this._memHistory = toPoints(result[0]);
-        this._cpuHistory = [];
-      }
+          .filter((p) => Number.isFinite(p.value) && Number.isFinite(p.timestampMs));
+      this._cpuHistory = pointsFor(cpuId);
+      this._memHistory = pointsFor(memId);
     } catch {
-      // No recorder history yet, or the history API isn't available in
-      // this HA setup — leave whatever we already had (likely empty),
-      // the sparkline section just won't render. Not a card error.
+      // No history to be had right now: keep what's there.
     }
   }
 
-  /** Filled area chart, matching Dockhand's own layerchart Area component
-   * visually (a stroked line with a semi-transparent fill down to the
-   * baseline) rather than a bare line — same data, closer look. */
-  /** Filled area chart with a hover tooltip (date/time + value) — a
-   * deliberate addition beyond what Dockhand's own chart does, since
-   * hover tooltips are pretty standard for this kind of chart elsewhere
-   * and a nice upgrade to have. Finds the nearest data point by mouse
-   * x-fraction across the rendered SVG width (works regardless of the
-   * SVG's own internal viewBox scale, since offsetX/clientWidth is a
-   * fraction of the rendered box either way). */
+  /** A filled area chart, as Dockhand draws it (a line over a translucent
+   * fill, readings placed by time), with a readout of the reading nearest
+   * the pointer, which Dockhand's doesn't have. */
   private _sparkline(chart: 'cpu' | 'mem', points: HistoryPoint[], color: string): TemplateResult | typeof nothing {
     if (points.length < 2) return nothing;
     const w = 280;
     const h = 36;
     const max = 100; // these are always 0-100% sensors
-    const stepX = w / (points.length - 1);
-    const coords = points.map((p, i) => [i * stepX, h - (Math.min(p.value, max) / max) * h] as const);
-    const line = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    const first = points[0].timestampMs;
+    const span = points[points.length - 1].timestampMs - first || 1;
+    const fractionOf = (p: HistoryPoint) => (p.timestampMs - first) / span;
+    const line = points.map((p) => `${(fractionOf(p) * w).toFixed(1)},${(h - (Math.min(p.value, max) / max) * h).toFixed(1)}`).join(' ');
     const area = `0,${h} ${line} ${w},${h}`;
 
     const onMove = (e: MouseEvent) => {
-      const target = e.currentTarget as SVGSVGElement;
-      const rect = target.getBoundingClientRect();
-      const xFraction = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      const index = Math.round(xFraction * (points.length - 1));
-      this._hoverPoint = { chart, xFraction: index / (points.length - 1), point: points[index] };
+      const rect = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+      // A share of the drawn width, so the viewBox's own scale doesn't matter.
+      const at = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      const point = points.reduce((best, p) => (Math.abs(fractionOf(p) - at) < Math.abs(fractionOf(best) - at) ? p : best));
+      this._hoverPoint = { chart, xFraction: fractionOf(point), point };
     };
     const onLeave = () => {
       if (this._hoverPoint?.chart === chart) this._hoverPoint = null;
@@ -345,7 +317,7 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
           <polygon points=${area} style="fill:${color}" opacity="0.3" />
           <polyline points=${line} fill="none" style="stroke:${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
           ${hoverX !== null
-            ? html`<line x1=${hoverX} y1="0" x2=${hoverX} y2=${h} style="stroke:${color}" stroke-width="1" stroke-dasharray="2,2" opacity="0.6" />`
+            ? svg`<line x1=${hoverX} y1="0" x2=${hoverX} y2=${h} style="stroke:${color}" stroke-width="1" stroke-dasharray="2,2" opacity="0.6" />`
             : nothing}
         </svg>
         ${this._hoverPoint?.chart === chart ? this._renderTooltip(this._hoverPoint.point, this._hoverPoint.xFraction, color) : nothing}
@@ -456,7 +428,7 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
     const CENTER = SIZE / 2;
     const OUTER_R = CENTER - 1; // 1px margin so the arc's own edge doesn't clip against the viewBox
     const INNER_R = OUTER_R * 0.5;
-    const CORNER_R = 3; // Dockhand's own is 2px; a little more here per direct request
+    const CORNER_R = 3; // Dockhand's is 2px, which hardly shows at this size
     const GAP_PX = 2;
 
     const donutItems = items.map((item) => ({ color: item.color, bytes: item.bytes }));
@@ -595,7 +567,7 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
             ? html`<div class="label-row">
                 ${labels.map((l) => {
                   const { color, bgColor } = getLabelColors(l);
-                  return html`<span class="label-pill" style="color: ${color}; background: ${bgColor};">${l}</span>`;
+                  return html`<span class="label-pill" style="color: ${color}; background: ${bgColor};"><span class="truncate" title=${l}>${l}</span></span>`;
                 })}
               </div>`
             : nothing}
@@ -624,43 +596,21 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
     device: { id: string; configuration_url: string | null; hw_version: string | null },
     s: ResolutionResult<EnvTranslationKey>['found']
   ): TemplateResult {
-    // Only used to validate that configuration_url actually parses
-    // (getDockhandBaseUrl catches an invalid URL and returns null, same
-    // defense-in-depth every other card already has) — the click target
-    // below is still the full device.configuration_url, not this value,
-    // since base is deliberately just the origin and this URL already
-    // has ha-dockhand's own deep-link path/query baked in (edit this
-    // specific environment's settings, not a generic page). Using base
-    // itself as the click target would silently strip that path.
+    // Whether the URL parses. The link itself is the whole URL, which opens
+    // this environment's settings in Dockhand.
     const base = getDockhandBaseUrl(device.configuration_url);
-    // Prefer the real connection_type entity (ha-dockhand 1.8.0+) so the
-    // icon follows the entity's own icon (including any user override) and
-    // stays in sync with ha-dockhand's own corrected iconography. Falls
-    // back to the hardcoded table keyed off the device's hw_version only
-    // when running against an older ha-dockhand release that predates the
-    // entity — never both at once.
+    // The connection_type entity (ha-dockhand 1.8.0+), with its own icon and
+    // the user's; before that, the device's hw_version and our icons.
     const connEntity = s.connectionType;
     const connFallback = !connEntity && device.hw_version ? CONN_ICON[device.hw_version] : undefined;
     const onlineId = s.online?.entityId;
+    // mdi:web stands for the globe Dockhand gives an environment without an
+    // icon of its own; ha-dockhand doesn't say which icon the user picked
+    // (docs/backlog.md).
 
     return html`
       <div class="card-header">
         <div class="header-left">
-          <!-- Dockhand's own tile shows the user's per-environment custom
-           * icon here (EnvironmentIcon component — Lucide icon name or a
-           * custom upload, user-configurable per environment in Dockhand).
-           * There's no clean mapping from arbitrary Lucide icon names to
-           * MDI (different icon sets, no shared naming convention), and
-           * ha-dockhand doesn't currently expose the icon choice as
-           * attribute data anyway — documented as a real, deliberately
-           * deferred gap in docs/backlog.md, not an oversight. This is a
-           * fixed generic icon, not an attempt at the per-environment one —
-           * mdi:web specifically because that's Dockhand's own actual
-           * default (icon: data.icon || 'globe' when an environment is
-           * created without picking one, which resolves to Lucide's Globe
-           * icon — verified in Dockhand's source, not assumed), so a user
-           * who never customized their environment's icon sees the same
-           * shape here as they would in Dockhand itself. -->
           ${renderIcon({ baseClass: 'card-badge', icon: 'mdi:web', static: true })}
           ${connEntity
             ? renderIcon({

@@ -29,6 +29,10 @@ type Lit = HTMLElement & {
 const mockHass = (history: unknown[] = []): HomeAssistant =>
   Object.assign(harnessHass({ darkMode: true, history }), { formatEntityName: vi.fn().mockReturnValue('Composed name') });
 
+/** The mocked entity of environment env_4 with this translation key. */
+const ENTITY = (translationKey: string): string =>
+  Object.values(mockHass().entities).find((e) => e.device_id === 'env_4' && e.translation_key === translationKey)!.entity_id;
+
 const mounted: HTMLElement[] = [];
 afterEach(() => {
   while (mounted.length) mounted.pop()!.remove();
@@ -85,31 +89,71 @@ describe.each(Object.keys(CARDS))('%s card', (card) => {
 
 describe('Environment card history', () => {
   const now = Date.now();
-  const series = (base: number) =>
-    Array.from({ length: 6 }, (_, i) => ({ state: String(base + i), last_changed: new Date(now - (6 - i) * 60_000).toISOString() })).concat([{ state: 'unavailable', last_changed: new Date(now).toISOString() }]);
+  const CPU = ENTITY('cpu_usage');
+  const MEMORY = ENTITY('memory_usage');
+  // As Home Assistant answers with minimal_response: only a series' first
+  // state has its entity_id.
+  const series = (entity_id: string, base: number, minutesAgo = [6, 5, 4, 3, 2, 1]) => [
+    ...minutesAgo.map((m, i) => ({ ...(i === 0 ? { entity_id } : {}), state: String(base + i), last_changed: new Date(now - m * 60_000).toISOString() })),
+    { state: 'unavailable', last_changed: new Date(now).toISOString() }
+  ];
+  const mountFull = (hass: HomeAssistant) => mount('environment', { device_id: 'env_4', mode: 'full' }, hass);
+  const charts = (el: Lit) => [...el.shadowRoot!.querySelectorAll<SVGSVGElement>('svg.sparkline')];
+  const chartLabels = (el: Lit) => charts(el).map((svg) => svg.closest('.stacked-pair')!.querySelector('.row > span')!.textContent);
 
-  it('draws CPU and memory sparklines with a hover readout, and refreshes them', async () => {
+  it('draws CPU and memory charts, and refreshes them', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const hass = mockHass([series(3), series(40)]);
-    const el = await mount('environment', { device_id: 'env_4', mode: 'full' }, hass);
-    await vi.waitFor(() => expect(el.shadowRoot!.querySelectorAll('svg.sparkline').length).toBe(2));
-    const svg = el.shadowRoot!.querySelector('svg.sparkline')!;
-    svg.dispatchEvent(new MouseEvent('mousemove', { clientX: 5, clientY: 5 }));
-    await el.updateComplete;
-    svg.dispatchEvent(new MouseEvent('mouseleave'));
-    await el.updateComplete;
+    const hass = mockHass([series(CPU, 3), series(MEMORY, 40)]);
+    const el = await mountFull(hass);
+    await vi.waitFor(() => expect(chartLabels(el)).toEqual(['CPU', 'Memory']));
     const calls = vi.mocked(hass.callApi).mock.calls.length;
     await vi.advanceTimersByTimeAsync(5 * 60_000);
-    expect(vi.mocked(hass.callApi).mock.calls.length).toBeGreaterThan(calls);
+    expect(vi.mocked(hass.callApi).mock.calls.length).toBe(calls + 5);
+  });
+
+  it('keeps refreshing after Home Assistant puts the card back', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const hass = mockHass([series(CPU, 3), series(MEMORY, 40)]);
+    const el = await mountFull(hass);
     el.remove();
+    const calls = vi.mocked(hass.callApi).mock.calls.length;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(vi.mocked(hass.callApi).mock.calls.length).toBe(calls);
+    document.body.appendChild(el);
+    await el.updateComplete;
+    await vi.advanceTimersByTimeAsync(2 * 60_000);
+    expect(vi.mocked(hass.callApi).mock.calls.length).toBe(calls + 3);
+  });
+
+  it('gives each entity its own history when the other has none', async () => {
+    const el = await mountFull(mockHass([series(MEMORY, 40)]));
+    await vi.waitFor(() => expect(chartLabels(el)).toEqual(['Memory']));
+  });
+
+  it('places readings by time and marks the one nearest the pointer', async () => {
+    const el = await mountFull(mockHass([series(CPU, 3, [11, 2, 1])]));
+    await vi.waitFor(() => expect(charts(el).length).toBe(1));
+    const svg = charts(el)[0];
+    expect(svg.querySelector('polyline')!.getAttribute('points')!.split(' ').map((p) => p.split(',')[0])).toEqual(['0.0', '252.0', '280.0']);
+
+    svg.getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+    svg.dispatchEvent(new MouseEvent('mousemove', { clientX: 60 }));
+    await el.updateComplete;
+    const marker = svg.querySelector('line')!;
+    expect(marker.namespaceURI).toBe('http://www.w3.org/2000/svg');
+    expect(Number(marker.getAttribute('x1'))).toBeCloseTo(252);
+    expect(el.shadowRoot!.querySelector('.chart-tooltip-value')!.textContent).toContain('4.0%');
+    svg.dispatchEvent(new MouseEvent('mouseleave'));
+    await el.updateComplete;
+    expect(svg.querySelector('line')).toBeNull();
   });
 
   it('leaves the charts out when history is unavailable', async () => {
     const hass = mockHass();
     vi.mocked(hass.callApi).mockRejectedValue(new Error('no recorder'));
-    const el = await mount('environment', { device_id: 'env_4', mode: 'full' }, hass);
+    const el = await mountFull(hass);
     await el.updateComplete;
-    expect(el.shadowRoot!.querySelector('svg.sparkline')).toBeNull();
+    expect(charts(el)).toEqual([]);
   });
 });
 

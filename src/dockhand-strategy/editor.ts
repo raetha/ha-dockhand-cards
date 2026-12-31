@@ -15,7 +15,6 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { fireEvent } from 'custom-card-helpers';
 import type { HomeAssistant } from '../common/ha-types';
 import { getEnvironmentDevices, getInstanceName } from '../common/device-utils';
-import {  } from '../common/format';
 import { t, type EditorTranslationKey } from '../common/i18n-editor';
 import { editorFormStyles, sortableRowStyles } from '../common/editor-styles';
 import { renderEnvironmentOrderSection } from '../common/environment-scope-editor';
@@ -268,11 +267,11 @@ export class DockhandDashboardStrategyEditor extends LitElement {
         <div class="hint">${t(this._hass, overview ? 'dashboard_overview_layout_hint' : 'dashboard_layout_hint')}</div>
         <div class="columns-control">
           <span>${t(this._hass, 'dashboard_columns')}</span>
-          <ha-icon-button class="fewer" .disabled=${layout.length <= 1} label="−" @click=${() => this._columns(key, layout.length - 1)}>
+          <ha-icon-button class="fewer" .disabled=${layout.length <= 1} label=${t(this._hass, 'dashboard_columns_fewer')} @click=${() => this._columns(key, layout.length - 1)}>
             <ha-icon icon="mdi:minus"></ha-icon>
           </ha-icon-button>
           <span class="column-count">${layout.length}</span>
-          <ha-icon-button class="more" .disabled=${layout.length >= MAX_COLUMNS} label="+" @click=${() => this._columns(key, layout.length + 1)}>
+          <ha-icon-button class="more" .disabled=${layout.length >= MAX_COLUMNS} label=${t(this._hass, 'dashboard_columns_more')} @click=${() => this._columns(key, layout.length + 1)}>
             <ha-icon icon="mdi:plus"></ha-icon>
           </ha-icon-button>
         </div>

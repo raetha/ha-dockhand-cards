@@ -12,6 +12,12 @@ const ENTRY_ID = '01JDEMO0ENTRY000000000000';
 // registry, config/device_registry/list) and hass.entities entries (the
 // display registry, config/entity_registry/list_for_display, which holds
 // enabled entities only and leaves out absent fields).
+/** The Dockhand page ha-dockhand links a device to, by what it is. */
+function dockhandPage(identifier) {
+  const kind = /schedule/i.test(identifier) ? 'schedules' : /stack/i.test(identifier) ? 'stacks' : 'containers';
+  return `${DOCKHAND_URL}/${kind}`;
+}
+
 function device(id, identifiers, name, extra = {}) {
   return {
     id,
@@ -26,14 +32,15 @@ function device(id, identifiers, name, extra = {}) {
     config_entry_id: ENTRY_ID,
     config_entries: [ENTRY_ID],
     primary_config_entry: ENTRY_ID,
-    configuration_url: extra.configuration_url ?? null,
+    configuration_url: extra.configuration_url ?? dockhandPage(identifiers[0]),
     sw_version: null,
     hw_version: extra.hw_version ?? null,
     serial_number: null,
-    via_device_id: extra.via_device_id ?? null,
+    // Environments and the global schedules sit under the Dockhand itself.
+    via_device_id: extra.via_device_id ?? (identifiers[0] === 'instance' ? null : 'instance'),
     area_id: null,
     labels: [],
-    entry_type: extra.entry_type ?? null,
+    entry_type: 'service',
     disabled_by: null
   };
 }
@@ -79,6 +86,9 @@ function updateAttrs(installed, latest, supportedFeatures, extra = {}) {
     ...extra
   };
 }
+
+// ha-dockhand's device model by where a stack comes from.
+const STACK_MODEL = { git: 'Git Stack', internal: 'Internal Stack', external: 'Untracked Stack' };
 
 const SYNC_ERROR = 'Merge conflict in docker-compose.yml — manual resolution required.';
 
@@ -331,7 +341,6 @@ function buildEnvironment(addDevice, addEntity, opts) {
     addDevice(
       device(devId, [`container_${envId}_${c.name}`], `${name} – Containers – ${c.name}`, {
         model: 'Container',
-        configuration_url: `${DOCKHAND_URL}/containers`,
         via_device_id: stackOf[c.name] ? `stack_${envId}_${stackOf[c.name]}` : `env_${envId}_Containers`
       })
     );
@@ -406,7 +415,7 @@ function buildEnvironment(addDevice, addEntity, opts) {
 
   for (const s of stacks) {
     const devId = `stack_${envId}_${s.name}`;
-    addDevice(device(devId, [`stack_${envId}_${s.name}`], `${name} – Stacks – ${s.name}`, { model: `${s.type} Stack`, configuration_url: `${DOCKHAND_URL}/stacks`, via_device_id: `env_${envId}_Stacks` }));
+    addDevice(device(devId, [`stack_${envId}_${s.name}`], `${name} – Stacks – ${s.name}`, { model: STACK_MODEL[s.type], via_device_id: `env_${envId}_Stacks` }));
     // Same as ha-dockhand: on while running or partially running.
     addEntity(entity(`switch.${slug}_stacks_${s.name}`, devId, null, s.status === 'running' || s.status === 'partial' ? 'on' : 'off', {}, { friendly_name: s.name }));
     addEntity(entity(`button.${slug}_stacks_${s.name}_restart`, devId, 'restart', 'unknown'));
@@ -673,7 +682,7 @@ export function buildMockHass() {
 
   // The Dockhand device itself, with its version (ha-dockhand 2.3+), the
   // dashboard's overview badge.
-  addDevice(device('instance', ['instance'], 'Dockhand (dockhand.local)', { model: 'Dockhand', entry_type: 'service', configuration_url: DOCKHAND_URL }));
+  addDevice(device('instance', ['instance'], 'Dockhand (dockhand.local)', { model: 'Dockhand', configuration_url: DOCKHAND_URL }));
   addEntity(
     entity('sensor.dockhand_dockhand_local_version', 'instance', 'dockhand_version', '1.0.61', { friendly_name: 'Dockhand (dockhand.local) Version', icon: 'dockhand:logo' }, { entity_category: 'diagnostic' })
   );
