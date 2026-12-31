@@ -1,7 +1,7 @@
 import { html, nothing, type TemplateResult } from 'lit';
 import type { HassEntityState } from 'home-assistant-js-websocket';
 import type { HomeAssistant } from './ha-types';
-import { SETTINGS_LINK_UNAVAILABLE_ICON } from './format';
+import { openDockhandLink, SETTINGS_LINK_UNAVAILABLE_ICON } from './format';
 import { t, type CardTranslationKey } from './i18n-card';
 
 /**
@@ -169,7 +169,7 @@ export function renderSettingsLink(opts: {
       baseClass: 'header-icon',
       icon: opts.icon ?? 'mdi:open-in-new',
       title: t(opts.hass, opts.tooltipKey),
-      onClick: () => window.open(href, '_blank', 'noopener,noreferrer')
+      onClick: () => openDockhandLink(href)
     });
   }
   return renderIcon({
