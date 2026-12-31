@@ -14,7 +14,7 @@ Dockhand Cards: Lovelace cards (Lit 3, TypeScript 6 strict, Rollup 5, vitest) fo
 ## Validate
 
 - `npm ci` once, then `npm run verify` (typecheck, lint, tests, build, audit of shipped dependencies): what CI runs. Batch related edits and verify once; prose-only changes need no test run.
-- After markup, color or style changes, `scripts/screenshot-harness/a11y.py` (axe-core, content clipped by rounded corners, names crowded by pills; both themes) and `extremes.py` (narrow cards, large text, keyboard).
+- After markup, color or style changes, `scripts/screenshot-harness/a11y.py` (axe-core, content clipped by rounded corners, names crowded by pills; both themes) and `extremes.py` (narrow cards, large text, keyboard). With no browser here, push the branch as `try/visual-<topic>`: the Visual checks workflow runs both, with screenshots against the latest release, and prints everything in its job log (`docs/development.md` → "Visual checks").
 - For geometry or layout claims, measure (DOM sizes, path data) rather than trusting a look at a screenshot; when the owner reports something different from what a screenshot seemed to show, believe the report and re-check numerically.
 
 ## Hard-won facts (details in docs/architecture.md)

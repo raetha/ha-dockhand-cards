@@ -11,4 +11,4 @@ npm-debug.log*
 # Screenshot harness working copies — regenerate, don't commit
 scripts/screenshot-harness/ha-dockhand-cards*.js
 scripts/screenshot-harness/__pycache__/
-scripts/screenshot-harness/out/
+scripts/screenshot-harness/out*/

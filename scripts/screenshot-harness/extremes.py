@@ -4,8 +4,8 @@
 
 Measures rather than looks: content reaching past its card, items of a row overlapping, what the
 keyboard reaches and whether its focus shows, and axe-core at a narrow and a wide size in both
-themes. `--show` prints pictures (forced colors, narrow, large text) as base64 WebP for reading
-from a CI log.
+themes. Exits 1 on any finding. `--show` prints pictures (narrow, large text, forced colors) as
+WebP for reading from a CI log (read-log.py).
 """
 
 import asyncio
@@ -85,7 +85,8 @@ LAYOUT = """(id) => {
         if (past > 0.5 && !clip) out.push(`past the card by ${past.toFixed(1)}px: ${name(e)}`);
         else if (clip && !scrolls && !e.children.length && e.textContent.trim() && getComputedStyle(clip).textOverflow !== 'ellipsis') {
           const cut = r.right - box(clip).right;
-          if (cut > 1 && cut < r.width && !clip.matches('.fit-parts, .tag-pills') && !(e.matches('.truncate') && cut <= 4)) out.push(`cut by ${cut.toFixed(1)}px: ${name(e)} in ${name(clip)}`);
+          // A clickable name's highlight reaches 4px past its text, so 4px of it is nothing lost.
+          if (cut > 1 && cut < r.width && !clip.matches('.fit-parts, .tag-pills') && !(e.matches('.clickable.truncate') && cut <= 4)) out.push(`cut by ${cut.toFixed(1)}px: ${name(e)} in ${name(clip)}`);
         }
       }
       if (['flex', 'inline-flex', 'grid'].includes(css.display) && !e.closest('svg')) {
@@ -128,9 +129,18 @@ UNREACHED = """(id) => {
 }"""
 
 
+findings = 0
+
+
+def report(line):
+    global findings
+    findings += 1
+    print(line)
+
+
 async def open_page(browser, theme="", scale=1):
     page = await browser.new_page(device_scale_factor=scale, viewport={"width": 1200, "height": 900})
-    page.on("pageerror", lambda exc: print("[pageerror]", exc))
+    page.on("pageerror", lambda exc: report(f"[pageerror] {exc}"))
     await page.goto("http://localhost:8931/index.html" + (f"?theme={theme}" if theme else ""))
     await page.wait_for_function("window.__renderDone === true")
     return page
@@ -153,7 +163,7 @@ async def show(page, name, selector="#stage"):
     shot = Image.open(io.BytesIO(await page.locator(selector).screenshot())).convert("RGB")
     data = io.BytesIO()
     shot.save(data, "WEBP", quality=60)
-    print(f"IMAGE {name} {base64.b64encode(data.getvalue()).decode()}")
+    print(f"PICTURE {name}.webp {base64.b64encode(data.getvalue()).decode()}")
 
 
 async def main():
@@ -170,7 +180,7 @@ async def main():
                 await page.evaluate(LARGE_TEXT)
             for label, slot in (await mount(page, everything, width)).items():
                 for finding in await page.evaluate(LAYOUT, slot):
-                    print(f"{width}px{' 200% text' if large else ''} | {label} | {finding}")
+                    report(f"{width}px{' 200% text' if large else ''} | {label} | {finding}")
             if width == 260 or (large and width == 320):
                 await page.evaluate("() => Object.assign(document.getElementById('cards').style, {display: 'grid', gridTemplateColumns: 'repeat(5, max-content)', gap: '16px', alignItems: 'start'})")
                 await page.evaluate("() => { document.body.style.background = 'var(--primary-background-color)'; }")
@@ -191,7 +201,11 @@ async def main():
                 stops += 1
                 if not at["shows"]:
                     hidden.append(at["name"])
-            print(f"{label}: {stops} stops; focus not shown on {hidden or 'none'}; not reached: {await page.evaluate(UNREACHED, slot) or 'none'}")
+            print(f"{label}: {stops} stops")
+            for name in hidden:
+                report(f"{label} | focus not shown: {name}")
+            for name in await page.evaluate(UNREACHED, slot):
+                report(f"{label} | not reached: {name}")
             if label == "containers chips":
                 chip = page.locator(f"#{slot} .chip").first
                 await chip.focus()
@@ -200,7 +214,9 @@ async def main():
                 opened = await page.locator(f"#{slot} .chip-details").count()
                 await page.keyboard.press("Escape")
                 await page.wait_for_timeout(200)
-                print(f"  details: Shift+F10 opens {opened}, Escape leaves {await page.locator(f'#{slot} .chip-details').count()}")
+                left = await page.locator(f"#{slot} .chip-details").count()
+                if (opened, left) != (1, 0):
+                    report(f"{label} | details: Shift+F10 opens {opened} (1 expected), Escape leaves {left} (0 expected)")
             await page.close()
 
         print("== axe, narrow and wide")
@@ -209,14 +225,11 @@ async def main():
                 page = await open_page(browser, "light" if theme == "light" else "")
                 await page.evaluate("() => { document.body.style.background = 'var(--primary-background-color)'; }")
                 await page.add_script_tag(path=os.path.join(HERE, "node_modules/axe-core/axe.min.js"))
-                found = 0
                 for label, slot in (await mount(page, everything, width)).items():
                     for v in await a11y.run(page, slot):
                         nodes = [n for n in v["nodes"] if not a11y.from_shim(n) and not a11y.uses_ha_theme_color(v["id"], n)]
                         for n in nodes:
-                            found += 1
-                            print(f"{theme} {width}px | {label} | {v['id']}: {n['html']} | {(n['summary'] or '').strip()[:200]}")
-                print(f"{theme} {width}px: {found} finding(s)")
+                            report(f"{theme} {width}px | {label} | {v['id']}: {n['html']} | {(n['summary'] or '').strip()[:200]}")
                 await page.close()
 
         print("== forced colors, reduced motion")
@@ -228,6 +241,8 @@ async def main():
         await page.set_viewport_size({"width": 1500, "height": 1200})
         await show(page, "forced-colors")
         await browser.close()
+        print(f"== {findings} finding(s)")
+    sys.exit(1 if findings else 0)
 
 
 if __name__ == "__main__":

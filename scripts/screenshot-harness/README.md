@@ -7,7 +7,7 @@ Renders the real, built cards (`dist/`) in a headless browser against made-up da
 ```bash
 cd scripts/screenshot-harness
 npm install                        # @mdi/js, @fontsource/roboto, axe-core
-pip install playwright pillow
+pip install -r requirements.txt    # Playwright, Pillow
 python3 -m playwright install chromium
 ```
 
@@ -48,9 +48,15 @@ And `name-crowded-by-pills`: a row whose name is cut short (to less than 6em, or
 python3 extremes.py [--show]
 ```
 
-Every option on, long names, German, 260 to 900 px wide and text at 200%: lists content reaching past its card or overlapping, then what the keyboard reaches and whether its focus shows, then axe-core at a narrow and a wide size. `--show` prints pictures of the narrow, large-text and forced-colors pages as base64 WebP, for a session that can only read a CI log.
+Every option on, long names, German, 260 to 900 px wide and text at 200%: lists content reaching past its card or overlapping, then what the keyboard reaches and whether its focus shows, then axe-core at a narrow and a wide size. `--show` prints pictures of the narrow, large-text and forced-colors pages, for reading from a CI log.
 
-`python3 compare.py BEFORE AFTER [--show]` compares two folders of screenshots pixel by pixel, for example a release's against a branch's.
+It exits non-zero on any finding.
+
+`python3 compare.py BEFORE AFTER [--show] [--files]` compares two folders of screenshots pixel by pixel, for example a release's against a branch's.
+
+## On GitHub Actions
+
+The **Visual checks** workflow runs all of this without a browser of your own: see [docs/development.md](../../docs/development.md) → "Visual checks". `python3 read-log.py log.txt FOLDER` saves the pictures from its job log.
 
 ## How it works
 
