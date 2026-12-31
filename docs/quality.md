@@ -26,7 +26,7 @@ That's the actual bar. Everything below this line is a self-imposed checklist bu
 - [x] `npm run verify` (typecheck + lint + test + build) passes locally before every commit, and CI runs the identical script on every push/PR
 - [x] Unit tests for all pure logic — entity resolution, device matching, formatting (`src/common/*.ts`) and card-specific logic; every card and editor rendered and every control driven in jsdom against the screenshot harness's mock data (`src/*.dom.test.ts`), with a coverage floor in `vitest.config.ts`
 - [x] No hardcoded API calls or credentials — reads only `hass.states`/`hass.entities`/ `hass.devices`, same trust boundary as any other Lovelace card
-- [x] No `localStorage`/`sessionStorage` usage
+- [x] Nothing stored in the browser; the only thing read from it is Home Assistant's own saved language, before the page says which it shows
 - [x] Editors built on HA's own `<ha-form>` schema system for their core fields (the list cards, the Overview card and the dashboard settings also have a shared hand-built sortable environment order and exclude section, which `<ha-form>` has no model for; see `docs/architecture.md` §2), verified against present-day HA source rather than assumed from older examples (`docs/architecture.md` §2 and §7)
 
 ## Card behavior
@@ -38,7 +38,7 @@ That's the actual bar. Everything below this line is a self-imposed checklist bu
 - [x] `getEntitySuggestion` (HA's entity-first card picker)
 - [x] Every displayed value that maps to a real entity opens that entity's more-info dialog on click/Enter/Space
 - [x] Icons pulled from the entity (`<ha-state-icon>`) rather than hardcoded, wherever a 1:1 entity exists, so a user's icon customization is reflected automatically
-- [x] Graceful degradation: disabled/missing entities never throw or render a broken layout — either the specific value shows a neutral placeholder, or (for whole sections with no backing data, like detailed mode's top-containers/recent-events) the section is omitted entirely rather than shown empty. The one exception — a card with genuinely nothing else to show (device not found, core sensor missing) — always pairs its message with a warning icon (`.core-message` in shared-styles.ts) rather than showing unstyled text
+- [x] Graceful degradation: disabled/missing entities never throw or render a broken layout — either the specific value shows a neutral placeholder, or (for whole sections with no backing data, like detailed mode's top-containers/recent-events) the section is omitted entirely rather than shown empty. The one exception — a card with genuinely nothing else to show (device not found, core sensor missing) — always pairs its message with a warning icon (`.card-message` in shared-styles.ts) rather than showing unstyled text
 - [x] Respects HA theme variables — no hardcoded light/dark assumptions in `ha-card` chrome
 - [x] Theme-overridable status/severity colors via documented CSS custom properties, and a stable class-name structure for card_mod — see `docs/styling.md`
 - [ ] Keyboard navigation and a screen reader tested by hand (implemented via `tabindex`/`role`/`@keydown`, and axe-core passes in both themes; not planned unless someone reports a problem)

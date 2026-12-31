@@ -55,7 +55,6 @@ describe('Containers card newer version tag', () => {
     expect(items[1].parentElement!.classList.contains('end')).toBe(true);
   });
 
-
   it('shows only the tag icon when the newer tag is the only update', async () => {
     const card = await mount(hassWithContainer({ state: 'on', latest: '17.6', newer: '17.6' }));
     expect(tagIcon(card)).toBeDefined();

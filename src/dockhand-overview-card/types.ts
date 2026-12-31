@@ -10,6 +10,10 @@ export type OverviewSection = 'environments' | 'vulnerabilities' | 'stacks' | 'c
 
 export const DEFAULT_SECTION_ORDER: OverviewSection[] = ['environments', 'vulnerabilities', 'updates', 'schedules', 'stacks', 'containers'];
 
+/** What a column's Schedules card shows on each row by default: not the
+ * environment, which the column already names. */
+export const DEFAULT_COLUMN_SCHEDULE_BADGES: ScheduleBadge[] = ['next_run'];
+
 /** Sections the config turns on, in the given order. A section that's off is
  * off in every column, so it needs no alignment wrapper — and an empty
  * wrapper would still take a flex gap, leaving a visible hole. */
@@ -27,7 +31,7 @@ export function enabledSections(sections: OverviewSection[], config: DockhandOve
 
 /** Section → the prefix of its defaults' keys (§4) and its key in an
  * environment's override. */
-const SECTION_PREFIX: Record<OverviewSection, string> = {
+export const SECTION_PREFIX: Record<OverviewSection, string> = {
   environments: 'environment',
   vulnerabilities: 'vulnerabilities',
   stacks: 'stacks',
@@ -35,7 +39,7 @@ const SECTION_PREFIX: Record<OverviewSection, string> = {
   updates: 'updates',
   schedules: 'schedules'
 };
-const OVERRIDE_KEY: Record<OverviewSection, keyof EnvironmentOverride> = {
+export const OVERRIDE_KEY: Record<OverviewSection, keyof EnvironmentOverride> = {
   environments: 'environment',
   vulnerabilities: 'vulnerabilities',
   stacks: 'stacks',
@@ -176,14 +180,9 @@ export interface DockhandOverviewCardConfig extends LovelaceCardConfig {
   /** Every other field of a list card works the same way as a section
    * default (`stacks_show_controls`, `containers_filters`, …): the Overview
    * passes any key with a section's prefix on to that section's cards. */
-  /** Per-environment overrides of any field any of the 5 generated card
-   * types expose, keyed by device id. Edited via the editor's per-
-   * environment detail view — see EnvironmentOverride above. Plural,
-   * matching show_environments/environments_order — this key is about
-   * the environments section/list as a whole, not one environment's
-   * card settings the way environment_mode etc. are (singular there is
-   * correct: each of those really is a per-card-type default, this
-   * isn't). */
+  /** Per-environment overrides of any field of a generated card, keyed by
+   * device id and edited in the editor's environment view: see
+   * EnvironmentOverride. */
   environments_overrides?: Record<string, EnvironmentOverride>;
   exclude_device_ids?: string[];
   /** Device ids in the order the user dragged them to, in the editor.

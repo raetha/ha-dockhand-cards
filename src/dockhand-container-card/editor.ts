@@ -39,17 +39,8 @@ export class DockhandContainerCardEditor extends LitElement implements LovelaceC
     this._config = config;
   }
 
-  /** Falls back to deriving the environment from the currently configured
-   * container device — needed for a config saved before
-   * environment_device_id existed, hand-written YAML that only ever set
-   * device_id, or a persisted environment_device_id that's since gone
-   * stale (the referenced environment was removed from HA — unlike the
-   * scratch @state this replaced, which only ever held a value freshly
-   * verified against the live device list, a value read back from saved
-   * config needs that same verification done explicitly, not assumed).
-   * Once the editor renders once, ha-form's own value-changed persists a
-   * current environment_device_id going forward, so this fallback only
-   * ever matters on the very first render of an existing config. */
+  /** The environment picked, or the container's own when none is saved (YAML
+   * that only has device_id) or the saved one is gone. */
   private _resolvedEnvDeviceId(): string | undefined {
     const saved = this._config?.environment_device_id;
     if (saved && this._hass?.devices[saved]) return saved;

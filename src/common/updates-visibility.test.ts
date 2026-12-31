@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getPendingUpdatesEntityId, hasPendingUpdates, buildUpdatesVisibilityCondition } from './updates-visibility';
+import { getPendingUpdatesEntityId, hasPendingUpdates, buildUpdatesVisibilityCondition, updateVisibility } from './updates-visibility';
 import { makeEntity, makeState, makeHass } from './test-fixtures';
 
 const ENV_A = 'env-a';
@@ -82,5 +82,41 @@ describe('buildUpdatesVisibilityCondition', () => {
     const hass = hassWithPendingUpdates(ENV_A, 'sensor.nebula_pending_updates', 0);
     const result = buildUpdatesVisibilityCondition(hass, [ENV_A, ENV_B]);
     expect(result).toEqual([{ condition: 'numeric_state', entity: 'sensor.nebula_pending_updates', above: 0 }]);
+  });
+});
+
+describe('updateVisibility', () => {
+  const hass = hassWithPendingUpdates(ENV_A, 'sensor.nebula_pending_updates', 0);
+  const OWN = { condition: 'numeric_state', entity: 'sensor.nebula_pending_updates', above: 0 };
+  const THEIRS = [
+    { condition: 'user', users: ['me'] },
+    { condition: 'or', conditions: [{ condition: 'screen', media_query: '(min-width: 0px)' }, OWN] }
+  ];
+
+  it("keeps the user's own conditions, with the toggle on or off", () => {
+    expect(updateVisibility(hass, THEIRS, undefined)).toEqual(THEIRS);
+    expect(updateVisibility(hass, THEIRS, [ENV_A])).toEqual([...THEIRS, OWN]);
+    expect(updateVisibility(hass, [...THEIRS, OWN], [ENV_A])).toEqual([...THEIRS, OWN]);
+    expect(updateVisibility(hass, [...THEIRS, OWN], undefined)).toEqual(THEIRS);
+  });
+
+  it('replaces what this and earlier releases wrote', () => {
+    const written = [
+      OWN,
+      { condition: 'numeric_state', entity: 'sensor.nebula_containers', attribute: 'pending_updates', above: 0 },
+      { condition: 'numeric_state', entity: 'sensor.nebula_containers', attribute: 'pending_updates_total', above: 0 },
+      { condition: 'or', conditions: [OWN, { condition: 'numeric_state', entity: 'sensor.removed_pending_updates', above: 0 }] }
+    ];
+    for (const condition of written) {
+      expect(updateVisibility(hass, [condition], undefined)).toBeUndefined();
+      expect(updateVisibility(hass, [condition], [ENV_A])).toEqual([OWN]);
+    }
+  });
+
+  it('leaves alone a condition on another sensor', () => {
+    const states = { ...hass.states, 'sensor.power': makeState({ entity_id: 'sensor.power', state: '5' }) };
+    const theirs = [{ condition: 'numeric_state', entity: 'sensor.power', above: 0 }];
+    expect(updateVisibility({ ...hass, states }, theirs, undefined)).toEqual(theirs);
+    expect(updateVisibility(hass, undefined, undefined)).toBeUndefined();
   });
 });

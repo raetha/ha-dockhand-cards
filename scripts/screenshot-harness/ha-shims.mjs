@@ -201,14 +201,9 @@ class HaIconButton extends HTMLElement {
   }
 }
 
-// Modeled directly against the real component's own source (ha-button.ts
-// from home-assistant/frontend, and the underlying @home-assistant/
-// webawesome button component, both fetched and read directly this
-// session) rather than guessed at — accurate enough to genuinely verify
-// layout/sizing/appearance decisions against, not just a placeholder
-// shape. Still not pixel-identical to the real Web Awesome-based
-// component (no real CSS parts/shadow-DOM slotting), but every behavior
-// below is confirmed real, not approximated.
+// Home Assistant's ha-button (ha-button.ts in its frontend, over its
+// web-awesome button): its sizes, appearances, variants and layout, without
+// the real one's CSS parts.
 const HA_BUTTON_VARIANT_COLOR = {
   brand: '#03a9f4',
   neutral: '#6b7280',

@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Dra for å endre rekkefølge; miljøer du utelater blir stående i listen, nedtonet. Med bare ett åpner dashbordet det miljøets side i stedet for en oversikt, fint for et dashbord per miljø.',
   dashboard_overview_layout_hint: 'Dra kort mellom kolonner, eller til «Skjul» for å utelate dem, og åpne innstillingene til et kort med blyanten. Tre eller flere miljøer tar to kolonner, så siden blir da én kolonne bredere enn valgt her.',
   dashboard_columns: 'Kolonner',
+  dashboard_columns_fewer: 'Færre kolonner',
+  dashboard_columns_more: 'Flere kolonner',
   dashboard_column: 'Kolonne {n}',
   dashboard_applies_container: 'Disse innstillingene gjelder hvert container-kort på hver container-side.',
   dashboard_applies_stack: 'Disse innstillingene gjelder hvert stack-kort på hver stack-side.',
