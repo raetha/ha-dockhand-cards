@@ -18,18 +18,6 @@ import { card as en } from '../i18n/en';
 
 export type CardTranslationKey = keyof typeof en;
 
-
-
-
-
-
-
-
-
-
-
-
-
 /** For tests that check every locale against English. */
 export const CARD_LOCALE_CODES = ['en', ...LANGUAGES];
 export const CARD_TRANSLATION_KEYS = Object.keys(en) as CardTranslationKey[];

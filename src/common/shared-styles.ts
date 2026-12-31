@@ -1,17 +1,9 @@
 import { css } from 'lit';
 
 /**
- * Shared styles for every card's own rendered output (not editors — see
- * editor-styles.ts for those). Spacing values that land exactly on HA's
- * own --ha-space-* scale use that token (with the current pixel value as
- * fallback), the same reasoning as editor-styles.ts's own use of them —
- * this repo's spacing then tracks whatever HA's scale actually resolves
- * to, automatically, rather than silently drifting from HA's current
- * values if that scale is ever revisited. Not every spacing value here
- * lands on that scale (6px/10px/2px/etc. don't correspond to any real HA
- * token), and those are left as plain pixel values rather than forced
- * onto the nearest token — they're this repo's own genuine choices, not
- * approximations of something HA also does.
+ * Styles shared by every card (editors have editor-styles.ts). Spacing that
+ * falls on Home Assistant's --ha-space-* scale uses its tokens, with
+ * today's value as the fallback; the values between are this repo's own.
  */
 export const sharedStyles = css`
   :host {
@@ -53,21 +45,11 @@ export const sharedStyles = css`
   ha-card {
     padding: var(--ha-space-4, 16px);
     overflow: hidden;
-    /* Matches the convention most custom HA cards use — primary-text-color
-     * as the real default for everything, set once here rather than
-     * repeated on every individual class that wants it, with
-     * secondary-text-color reserved for content genuinely meant to read
-     * as de-emphasized (Environment's own hostname:port subtitle, a
-     * status word's own inactive/muted states like "exited"/"created").
-     * card_mod/theme targeting is unaffected: this is a real CSS custom
-     * property, so a theme swapping --primary-text-color still flows
-     * through, and a card_mod rule targeting a specific class still
-     * overrides this the same way it always could. */
+    /* The default for everything, so secondary text is only what's meant
+     * to be quieter (a host under a name, an inactive state). */
     color: var(--primary-text-color);
   }
-  /* Renamed from .header to disambiguate from .group-header (a list
-   * card's own per-group label) — the two read as unrelated concepts
-   * despite the similar name, and this removes that ambiguity. */
+  /* Not .group-header, which labels a group of rows within a card. */
   .card-header {
     display: flex;
     align-items: center;
@@ -101,19 +83,10 @@ export const sharedStyles = css`
     gap: var(--ha-space-2, 8px);
     min-width: 0;
   }
-  /* Genuinely separate from .row-left/.row-right (below), not a
-   * duplicate: a card header's own icon group needs a different gap
-   * math specifically because .header-icon's own 32x32 clickable
-   * footprint centers a 24px icon inside it, leaving 4px of invisible
-   * padding on every side. Two adjacent .header-icon boxes with the
-   * standard 8px flex gap between them would put 16px between the
-   * actual, visible icon glyphs (4px padding + 8px gap + 4px padding),
-   * not 8px — confirmed directly this was happening. gap: 0 here means
-   * the boxes' own 4px+4px padding alone produces exactly 8px between
-   * the visible glyphs, matching the same 8px standard every other
-   * constantly-visible pairing already uses, just measured from the
-   * glyphs rather than the boxes (which have no visible background of
-   * their own except on hover/focus). */
+  /* A header's icon groups are apart from .row-left/.row-right because an
+   * icon there is a 32px button around a 24px glyph: 4px of invisible
+   * padding on every side, so two of them with no gap already have the
+   * standard 8px between their glyphs. */
   .header-left,
   .header-right {
     display: flex;
@@ -123,45 +96,24 @@ export const sharedStyles = css`
     gap: var(--ha-space-2, 8px);
     min-width: 0;
   }
-  /* Only Environment card's own connection-type icon ever sits inside
-   * .header-left (every other card's own .header-left is just
-   * .card-badge + text, correctly served by the standard 8px gap
-   * above) — a targeted, scoped adjustment rather than changing
-   * .header-left's own gap globally, which would incorrectly pull
-   * .card-badge and plain text 4px closer everywhere else too. Pulls
-   * the connection-type icon 4px closer on each side specifically,
-   * compensating for .header-icon's own 4px of invisible padding
-   * (32x32 box, 24px icon centered inside) on whichever side faces a
-   * neighbor here — the same reasoning as .header-right below, just
-   * scoped to this one, single-usage context instead of applied via
-   * gap since .header-left's other pairing (.card-badge to text) needs
-   * the full, uncompensated 8px. */
+  /* The Environment card's connection-type icon, the one icon button on
+   * the left: takes back its 4px of invisible padding on each side, so the
+   * glyph sits the standard 8px from its neighbors. */
   .header-left .header-icon {
     margin: 0 -4px;
   }
-  /* 0, not the standard 8px like .header-left above — every pairing
-   * here is two adjacent .header-icon boxes, each independently
-   * contributing 4px of their own padding on the side facing the
-   * other, so 4+0+4 already totals 8px between the visible icon
-   * glyphs without the gap itself adding anything on top. */
+  /* Icon buttons bring their own 4px a side: 8px between glyphs. */
   .header-right {
     gap: 0;
     flex-shrink: 0;
   }
-  /* Stack card's own header-right mixes a .label-pill (its own type
-   * badge) with .header-icon — the opposite problem from .header-left
-   * above: .label-pill has no invisible padding of its own at all, so
-   * .header-right's own gap:0 (correct for two adjacent .header-icon
-   * boxes) would put only 4px between the pill and the next icon glyph
-   * (0 gap + .header-icon's own 4px left padding), not 8px. This adds
-   * the missing 4px back specifically after a pill in this context. */
+  /* A pill has no invisible padding, so beside an icon button it needs the
+   * missing 4px. */
   .header-right .label-pill {
     margin-right: 4px;
   }
-  /* Excluded from the shared context-padding rule below (.body > *) so
-   * the two never compete for the same element at all — its own
-   * padding here is genuinely larger and intentional (12px, not the
-   * standard 4px), for the single most prominent value on a card. */
+  /* The one prominent value of a card, with more room than a row, so it's
+   * left out of the context padding (.body > *) below. */
   .hero-row {
     display: flex;
     align-items: center;
@@ -172,12 +124,7 @@ export const sharedStyles = css`
     font-size: var(--ha-font-size-2xl, 24px);
     font-weight: 600;
   }
-  /* Shared by any single-line text that needs to truncate with an
-   * ellipsis rather than wrap or overflow (a card's own name, its
-   * subheader) — genuinely can't live on an ancestor instead, since
-   * these properties describe how *this specific* line of text
-   * overflows its own box, not something a mixed-content parent (an
-   * icon plus a name plus a subheader) could meaningfully inherit. */
+  /* One line of text that's cut with an ellipsis rather than wrapping. */
   .truncate {
     line-height: 1;
     white-space: nowrap;
@@ -190,31 +137,16 @@ export const sharedStyles = css`
     font-weight: 400;
     display: block;
   }
-  /* Additive modifier, not a replacement for .header-icon — used when
-   * show_settings_link is on but the URL couldn't be resolved, so it
-   * reads as "something's misconfigured" rather than silently looking
-   * identical to the toggle being off — hiding both cases the same way
-   * was the actual source of real confusion (a user enabling the
-   * toggle and then seeing nothing, indistinguishable from the feature
-   * being off, with no indication anything needed fixing). Named
-   * specifically link-unavailable (not the more generic .unavailable)
-   * since .header-icon also covers non-link feature-toggle icons,
-   * where "unavailable" alone would be ambiguous about what's actually
-   * wrong. */
+  /* Added to a .header-icon whose link is on but has no address to go to,
+   * so it doesn't look the same as the link being off. */
   .header-icon.link-unavailable {
     cursor: default;
     opacity: 0.5;
     color: var(--secondary-text-color);
   }
-  /* A persistent, visible background — genuinely different from every
-   * other .header-icon, which only ever shows a background on hover.
-   * Used for the one header-icon that needs to stand out as a real,
-   * prominent action (Updates card's own "Update all") rather than
-   * blend in with the other, more incidental header icons around it.
-   * Also switches from the fixed 32x32 square every other header-icon
-   * uses to auto width + horizontal padding, since this is the one
-   * case where a header-icon carries real text alongside its own icon,
-   * not just an icon alone. */
+  /* A header action that stands out and carries text beside its icon (the
+   * Updates card's Update all): always filled, and as wide as its text
+   * where the other header icons are 32px squares filled only on hover. */
   .header-icon.filled {
     width: auto;
     height: 32px;
@@ -231,12 +163,7 @@ export const sharedStyles = css`
   .header-icon.filled.link-unavailable {
     opacity: 0.5;
   }
-  /* Same mixed-content gap issue as .header-left/.header-right's other
-   * targeted fixes above: .filled has real, visible padding of its own
-   * (not the invisible kind a plain .header-icon's 32x32 box has), so
-   * .header-right's own gap:0 only gets one side's worth of
-   * compensation when a .filled button sits next to a plain
-   * .header-icon, producing 4px between them instead of 8px. */
+  /* Its padding is visible, so it needs the missing 4px as a pill does. */
   .header-right .header-icon.filled {
     margin-left: 4px;
   }
@@ -270,40 +197,14 @@ export const sharedStyles = css`
     display: flex;
     flex-direction: column;
   }
-  /* The core spacing mechanism: every direct child of .body/.section
-   * (including a display:contents .list's own children, which
-   * layout-participate in the grandparent directly but are still
-   * grandchildren in the actual DOM tree the > selector matches
-   * against, so need their own explicit target here too — same for
-   * .grid-2's own children, a real grid box rather than a
-   * display:contents one, but still not reached by .body > * itself)
-   * gets 4px of its own top/bottom padding — two adjacent rows combine
-   * to the standard 8px entirely through padding, not gap (.body/
-   * .section/.grid-2 never declare one at all). This also means every
-   * row, clickable or not, already has the same padding a click
-   * target would want, with nothing extra needed specifically for
-   * that purpose. A row needing more than the standard 8px (.hero-row)
-   * overrides this padding directly with its own larger, documented
-   * value instead of this default. */
-  /* .section/.grid-2 excluded here deliberately — both are real, sized
-   * containers (unlike .list, which is display:contents and has no box
-   * of its own at all), so matching them here as well as via their own
-   * more-specific rule below (.section > *, .grid-2 > *) would double
-   * their own contribution: once for the container itself as a .body
-   * child, and again for its own first child one level in — 8px of
-   * internal padding before content even starts, not the intended 4px.
-   * Their own children still correctly get the standard 4px via the
-   * more-specific rule immediately below. */
-  /* .divider excluded here too, alongside .section/.grid-2 above, for a
-   * different but related reason — it isn't a spacing-double-counting
-   * risk (it's a leaf, no children of its own), but a genuine CSS
-   * specificity bug: this selector (.body > *:not(...), three classes)
-   * is more specific than .divider's own bare-class rule (one class),
-   * so without this exclusion it was winning and silently overriding
-   * .divider's own intended padding:0 with padding:4px — landing
-   * wrongly *after* the line (padding comes after border in the box
-   * model) on top of .divider's own correct margin, roughly doubling
-   * the gap after every divider on the page. */
+  /* The spacing between rows: every child of a container has 4px of padding
+   * above and below, so neighbors are 8px apart with no gap set anywhere,
+   * and a clickable row has the padding its highlight wants. .list has no
+   * box of its own, so its children are named here too.
+   *
+   * Left out: .section and .grid-2, which give their own children this
+   * padding and would double it; .divider and .hero-row, which set their
+   * own and would lose to this more specific selector. */
   .body > *:not(.section):not(.grid-2):not(.divider):not(.hero-row):not(.list),
   .section > *,
   .list > *,
@@ -311,18 +212,10 @@ export const sharedStyles = css`
     padding-top: 4px;
     padding-bottom: 4px;
   }
-  /* Two independent, self-contained rows side by side, sharing one
-   * visual row rather than stacking (Container's own Network RX/TX and
-   * Block read/write, Environment's own resource-count grid) — the one
-   * genuine case that isn't "push some content left, some right,
-   * within one row" (.row) or "centered" (.hero-row). Deliberately not
-   * using CSS subgrid here (see .list, above) — each item is
-   * self-contained and doesn't need to align its own internal columns
-   * with its neighbor, just occupy one of two cells, so a plain grid
-   * is all this needs. .stacked (set by PairGridController, which
-   * measures the items) drops to one column when a pair can't sit side by
-   * side without overlapping — every pair at once, so the columns stay
-   * aligned. */
+  /* Two self-contained items side by side (network and disk I/O, the
+   * Environment card's resource counts). PairGridController adds .stacked,
+   * one per line, to every pair at once when an item doesn't fit in half
+   * the width, so the columns stay aligned. */
   .grid-2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -336,26 +229,12 @@ export const sharedStyles = css`
     outline: none;
     border-radius: 6px;
   }
-  /* :not(:has(.clickable:hover)) — an outer clickable element (a whole
-   * row, or ha-card itself for Vulnerability's own whole-card click)
-   * suppresses its own hover feedback specifically when the mouse is
-   * over one of its own nested clickable children instead (a row-icon
-   * badge, a label-pill, a header-icon) — without this, both the outer
-   * and inner elements would show their own hover background
-   * simultaneously whenever the inner one is hovered (since the mouse
-   * is, physically, also over the outer element the whole time),
-   * making it genuinely unclear which one would actually receive the
-   * click. The inner element's own .clickable:hover rule still applies
-   * normally either way — this only ever suppresses the outer one. */
+  /* Not while the pointer is over something clickable inside it: only what
+   * the click would land on is highlighted. */
   .clickable:hover:not(:has(.clickable:hover)) {
     background: rgb(from var(--primary-color) r g b / 0.08);
     opacity: 0.8;
   }
-  /* For the rare case of the outer <ha-card> itself being the clickable
-   * target (Vulnerability card's own whole-card click, rather than a
-   * smaller element inside it) — matches the card's own, larger
-   * theme-driven corner radius instead of .clickable's own fixed 6px,
-   * which would give the hover overlay visibly mismatched corners. */
   /* A truncated name that's clickable clips its text to its rounded
    * corner too, cutting off a glyph sitting in it (the tail of a "p" at
    * the start of a name). Room inside, taken back outside, keeps the text
@@ -365,6 +244,7 @@ export const sharedStyles = css`
     padding: 2px 4px;
     margin: -2px -4px;
   }
+  /* A whole card as the target keeps the card's own corners. */
   ha-card.clickable {
     border-radius: var(--ha-card-border-radius, 12px);
   }
@@ -385,20 +265,7 @@ export const sharedStyles = css`
     outline: 2px solid var(--primary-color);
     outline-offset: 2px;
   }
-  /* A deliberately larger clickable footprint (32x32) than the icon
-   * itself needs (left at HA's own native, unmodified default size —
-   * no --mdc-icon-size override here at all) — the icon is centered
-   * within this larger box via display:flex + justify/align-content,
-   * rather than the box being exactly icon-sized with zero padding as
-   * it was before. Confirmed directly (a real render, before/after
-   * measurement) that this size increase doesn't disturb the standard
-   * 8px gap between the header and the divider below it at all — that
-   * spacing comes from .body's own context-padding rule plus the
-   * divider's own margin, both independent of header content height.
-   * Also the shape for Environment's own connection-type icon (a
-   * card's own header-left content, not header-right — position comes
-   * entirely from wherever it's placed in the DOM, not from this
-   * class). */
+  /* A 32px target around an icon at Home Assistant's own 24px. */
   .header-icon {
     display: inline-flex;
     align-items: center;
@@ -428,17 +295,9 @@ export const sharedStyles = css`
     flex-wrap: wrap;
     gap: var(--ha-space-2, 8px);
   }
-  /** The one pill shape used everywhere a small rounded label appears —
-   * a stack/container type, an environment/stack custom label, anything
-   * of that shape (see architecture.md §11 for the shared-class
-   * rationale). Color is the one thing callers still set themselves
-   * (inline style, for label-pill's own user-defined label colors) —
-   * everything about the *shape* stays fixed here.
-   *
-   * border-radius uses HA's own --ha-border-radius-pill (9999px, a true
-   * pill/capsule shape) rather than a hand-picked rounded-rectangle
-   * value, matching what ha-automation-row-event-chip.ts uses for this
-   * same kind of small text chip. */
+  /* The pill of every small rounded label (types, tags, environments), in
+   * Home Assistant's pill radius, as its automation editor's chips are.
+   * Only the colors differ, set inline for the user's own label colors. */
   .label-pill {
     display: inline-flex;
     align-items: center;
@@ -458,16 +317,9 @@ export const sharedStyles = css`
   .row .label-pill ha-icon {
     --mdc-icon-size: 12px;
   }
-  /* The shared shape for any message that takes over a card (or a
-   * card's own body) in place of its normal content — a required
-   * entity missing entirely, an entity not yet available, nothing to
-   * show yet, or a positive "all clear"/"up to date" state. Every card
-   * that has one of these uses this same class, rather than each
-   * carrying its own copy with its own font-size/icon-size decisions —
-   * deliberately no explicit font-size (matches standard HA text) or
-   * icon --mdc-icon-size (matches ha-icon's own 24px default), per
-   * direct instruction that these should look like ordinary HA content,
-   * not a smaller/quieter aside. */
+  /* A message in place of a card's content (an entity missing, nothing to
+   * show, all up to date), at Home Assistant's ordinary text and icon
+   * sizes: it's the card's content, not an aside. */
   .card-message {
     display: flex;
     align-items: center;
@@ -488,11 +340,7 @@ export const sharedStyles = css`
   .card-message.error {
     color: var(--dockhand-status-error-text-color);
   }
-  /* The two in-card "content header" variants share exactly these
-   * properties — one comma-selector group rather than two copies. What's
-   * NOT shared stays separate deliberately: .section-title's own icon
-   * needs flex/gap layout; .group-header's own uppercase/letter-spacing is
-   * what makes it read as a divider rather than a label. */
+  /* A section's title (with an icon) and a group of rows' label. */
   .section-title,
   .group-header {
     font-size: var(--ha-font-size-s, 12px);
@@ -508,13 +356,8 @@ export const sharedStyles = css`
     margin-left: auto;
     font-weight: 500;
   }
-  /* A plain-text header for a column of content, not a labeled section
-   * with its own icon the way .section-title is — used for Overview's
-   * own per-environment column headers. Named generically (not
-   * env-specific) since nothing about this class is actually tied to
-   * environments; any card arranging content into labeled columns could
-   * reuse it. One size above .card-header: a column title names
-   * everything beneath it, including the cards' own titles. */
+  /* The name over a column of cards (the Overview's environments), one size
+   * above .card-header since it names everything beneath it. */
   .column-title {
     padding: 0 4px;
     font-size: var(--ha-font-size-l, 16px);
@@ -527,12 +370,7 @@ export const sharedStyles = css`
     background: var(--divider-color);
     overflow: hidden;
   }
-  /* Wraps a metric-line + its own bar-track (or, on Environment's own
-   * history-chart section, a chart-header + its own sparkline) as one
-   * tight unit — a label and its own visual representation of the same
-   * value, which should read close together, distinct from the looser
-   * spacing .section's own gap provides between one metric group and
-   * the next. */
+  /* A line and its bar or chart, closer together than rows are. */
   .stacked-pair {
     display: flex;
     flex-direction: column;
@@ -625,33 +463,16 @@ export const sharedStyles = css`
     gap: var(--ha-space-2, 8px);
     line-height: 1;
   }
-  /* The large, prominent status text at the top of a single-device card
-   * (a container's own state, a stack's own status) — inherits its own
-   * font-size/weight from the outer .hero-row wrapper it's always used
-   * within, rather than declaring its own; see architecture.md §11 for
-   * the shared-class rationale. */
+  /* The state at the top of a Container or Stack card, sized by .hero-row. */
   .hero-word {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    /* line-height: 1 for the same reason .stats-row .stat uses it —
-     * default line-height leaves invisible space above/below the actual
-     * glyphs, which this element's own larger inherited font-size
-     * (.hero-row's own -2xl) and 24px icon make noticeable next to a
-     * plain, smaller-text sibling. */
+    /* No invisible space around this size of text beside plain rows. */
     line-height: 1;
   }
-  /* Consolidates what were 8 near-identical rules duplicated locally
-   * across Stack and Container (4 each — the same ok/warn/error/neutral
-   * roles, just with different state-name vocabularies: Stack's own
-   * running/partial/stopped/created vs. Container's own
-   * running/paused/restarting/exited+dead). Each card maps its own raw
-   * state string to one of these four canonical names via a small
-   * local lookup table (see STACK_STATUS_CLASS/CONTAINER_STATE_CLASS in
-   * common/const.ts), the same pattern HEALTH_STATUS_CLASS already
-   * established for Container's own health chip — the state value
-   * itself stays unchanged anywhere it's still shown as text or used
-   * as an icon lookup key; only the CSS class benefits. */
+  /* Each card maps its states to these with a lookup table
+   * (STACK_STATUS_CLASS and CONTAINER_STATE_CLASS in const.ts). */
   .hero-word.ok {
     color: var(--dockhand-status-ok-text-color);
   }
@@ -667,12 +488,7 @@ export const sharedStyles = css`
   .hero-word.neutral {
     color: var(--secondary-text-color);
   }
-  /* The standard data-row shape — icon+label pushed to one side, an
-   * optional value pushed to the other (space-between naturally has no
-   * visible effect with only one child, so this is safe even for
-   * label-only rows with nothing on the right). .row-left (above) is the
-   * tightly grouped left part within a .row or a card header (icon, name,
-   * pills), with the value still pushed to the far side. */
+  /* One line of data: .row-left on one side, its value on the other. */
   .row {
     display: flex;
     align-items: center;
@@ -680,25 +496,9 @@ export const sharedStyles = css`
     gap: var(--ha-space-2, 8px);
     font-size: var(--ha-font-size-s, 12px);
   }
-  /* An icon + label — for a data point's own name
-   * (CPU/Memory on the Environment card, an I/O stat on the Container
-   * card) equally as for a trailing metric/count value on a row (a
-   * stack's container count, a container's CPU%, the Environment card's
-   * own top-container CPU/memory readout). Both roles are the same
-   * shape, so they're the same class. Named generically (not
-   * "resource-"/"io-"/"item-" prefixed) since it's not specific to any
-   * one card's own data; a bare .label would risk the same kind of
-   * accidental collision a plain, unscoped class name always risks
-   * once reused across several cards' own templates (see
-   * architecture.md §11).
-   *
-   * Color modifiers (.ok/.warn/.error/.accent) match .status-icon/
-   * .status-banner's own convention exactly, not a separate naming
-   * scheme — a card whose own state value doesn't already match one of
-   * these four names should map it to the canonical name in a small
-   * local lookup table (see Container's own HEALTH_STATUS_CLASS in
-   * common/const.ts for the pattern) rather than adding a fifth
-   * modifier. */
+  /* An icon with a label or a value beside it, in one of the status colors
+   * below. A card maps its own states to those with a lookup table
+   * (HEALTH_STATUS_CLASS in const.ts), not another modifier. */
   .row-icon {
     display: flex;
     align-items: center;
@@ -706,17 +506,7 @@ export const sharedStyles = css`
     flex-shrink: 0;
     line-height: 1;
   }
-  /* 16px — the one size every list row's own icon should share by
-   * default (this rule, and .row, which any list-row icon that isn't
-   * inside a .row-icon also falls under — a bare ha-icon with class
-   * "row-icon ..." and no wrapping span still gets both this sizing
-   * and its own color modifiers directly, same as one wrapping
-   * icon+text). A new row type gets this automatically rather than
-   * needing its own one-off size class. Specific icons that are
-   * deliberately NOT this size (a card's own header icon, its
-   * state/status row) live
-   * outside both of these entirely, so they're genuinely unaffected
-   * rather than needing an explicit exclusion. */
+  /* The one icon size of every row, in or out of a .row-icon. */
   .row-icon ha-icon,
   .row-icon ha-state-icon,
   .row ha-icon,
@@ -742,10 +532,7 @@ export const sharedStyles = css`
   .row-icon.neutral {
     color: var(--secondary-text-color);
   }
-  /* A secondary bit of metadata at the end of a row (Schedules' own
-   * next-run time, Updates' own version info) — and a card header's own
-   * right-side content (the Dockhand link, an update chip, feature
-   * toggles). */
+  /* What a row or a card header has on its right. */
   .row-right {
     display: flex;
     align-items: center;
@@ -792,15 +579,7 @@ export const sharedStyles = css`
     overflow: hidden;
     white-space: nowrap;
   }
-  /* No explicit color here — ha-card's own default (top of this file)
-   * already makes this primary-text-color, matching every other
-   * row-level element (.row-icon/.row-right/.section-title/etc.)
-   * without needing to restate it individually. A row's own name, its
-   * value, and the section header introducing it all read as the same
-   * weight now — content underneath a header isn't quieter than the
-   * header itself, matching how most other custom HA cards handle this
-   * (secondary-text-color stays reserved for content genuinely meant to
-   * de-emphasize, not as the general row-content default). */
+  /* A row's name, in the card's default text color like its value. */
   .item-name {
     flex: 1;
     min-width: 0;
@@ -854,17 +633,9 @@ export const sharedStyles = css`
   .row.compact-tags .tag-summary {
     display: inline-flex;
   }
-  /* Icon+count summary row (Environment card's container stats,
-   * Schedules card's status counts) — spread evenly across the full card
-   * width via flex, not a fixed-column grid: a grid needs its column
-   * count kept in sync with however many stats a given card shows, which
-   * is a foot-gun (Environment has 7, Schedules has 5, and either could
-   * change independently) and also left each .stat left-anchored within
-   * its own equal-width column rather than centered, which is what made
-   * icons/counts look inconsistently aligned across the row — fixed here
-   * by centering each .stat's own content instead of relying on grid-cell
-   * default alignment. flex+space-between doesn't need a column count at
-   * all, so this scales to any number of stats without further changes. */
+  /* Icon and count pairs (the Environment card's containers, the Schedules
+   * card's results), spread over the width by flex, which needs no column
+   * count kept in step with how many a card shows. */
   .stats-row .stat {
     display: flex;
     align-items: center;
@@ -872,39 +643,9 @@ export const sharedStyles = css`
     gap: var(--ha-space-1, 4px);
     line-height: 1;
   }
-  /* A standalone class, not scoped under any ancestor (e.g. not
-   * .stats-row .stat .group-header) — an over-scoped selector that only
-   * works nested several levels deep in one specific card's own layout
-   * doesn't read as something safe to reuse elsewhere (see
-   * architecture.md §11). Shared by every card that groups rows. Same
-   * font-size as .section-title (Environment card's
-   * own content-header style, below) — both are the same concept, a
-   * header for a chunk of content, one just happens to be a group
-   * divider rather than an icon-prefixed section label. Sentence case
-   * (not uppercase) to match every other header in this repo — card
-   * names, section titles, column titles are all Sentence case, and an
-   * all-caps group header next to those looked like a different design
-   * system, not a deliberate distinction.
-   *
-   * The line between one content block and the next — a genuinely
-   * reusable concept on its own, not tied to .section/.group-header
-   * specifically (an untitled content block, like a card's own health
-   * banner or resource grid, can want the same line without needing
-   * .section's own "group multiple children together" semantics at
-   * all). Deliberately owns no spacing of its own beyond the line —
-   * per direct instruction, a divider composes into the standard 8px
-   * row-to-row rhythm the same as any other transition, not a bigger,
-   * separate break; the standard context padding (.body > * etc.,
-   * above) already gives it that. */
-  /* margin, not padding — border-top sits at the very top of the box,
-   * before any padding, so padding here would only ever create space
-   * below the line (between it and .divider's own empty content), not
-   * above it. Margin sits outside the border, so margin-top correctly
-   * lands before the line and margin-bottom after — combining with the
-   * standard 4px each neighbor already contributes (.body > * etc.,
-   * above) for the intended, symmetric 8px on each side. Padding is
-   * explicitly zeroed since .divider otherwise inherits the standard
-   * 4px context padding too, which would land in the wrong place. */
+  /* The line between two blocks of content. Margin, not padding: padding
+   * would only add space below the border. With the 4px of each neighbor
+   * it's 8px from both. */
   .divider {
     margin: 4px 0;
     padding-top: 0;
@@ -918,28 +659,16 @@ export const sharedStyles = css`
     display: flex;
     flex-direction: column;
   }
+  /* Sentence case, as every other header here. */
   .group-header {
     letter-spacing: 0.03em;
     padding-left: 4px;
     padding-right: 4px;
     margin-bottom: 6px;
   }
-  /* .status-banner: a single, prominent card-level message (environment
-   * health, vulnerability all-clear) — larger, always carries its own
-   * background wash alongside color, via a .ok/.warn/.error/.accent
-   * modifier (the same four semantic names read consistently across
-   * every icon-class tier in this file, not reinvented per shape).
-   *
-   * A status-colored icon in a header or hero row (Container's update
-   * and health chips) uses that tier's class plus a color modifier, not a
-   * separate status-icon class.
-   *
-   * Neither this banner nor an icon carrying one of these color
-   * modifiers signals "clicking this does something" on its own — most
-   * usages either do nothing on click or only open a more-info dialog,
-   * informational either way. Real actions (the Updates card's Update
-   * all and Check for updates) are header icons with .filled and a
-   * busy spinner instead (docs/architecture.md §17). */
+  /* One card-level message on a wash of its status color (environment
+   * health, no vulnerabilities). It informs; real actions are header icons
+   * with .filled (docs/architecture.md §17). */
   .status-banner {
     display: flex;
     align-items: center;

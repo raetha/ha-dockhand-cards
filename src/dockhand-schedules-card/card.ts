@@ -208,20 +208,9 @@ export function groupScheduleRows(
   if (!groupBy || groupBy === 'none') return [{ label: null, rows: sortScheduleRows(rows, sortBy) }];
 
   if (groupBy === 'environment') {
-    // Same structural fix as Stacks/Containers got — groups by iterating
-    // envDevices directly (already in the right order) rather than
-    // deriving a key per row and re-sorting buckets against a separate
-    // order array. See environment-scope.ts's groupRowsByEnvironment for
-    // the full reasoning; this was the exact bug reported and fixed this
-    // session, twice, before landing on this structural fix instead of a
-    // third patch. Global schedules (row.environmentDeviceId undefined —
-    // see _buildRows) aren't covered by groupRowsByEnvironment at all
-    // (it only ever groups by a real device id), so they're pulled out
-    // and handled as their own bucket, prepended — sorting first, always,
-    // same as before: not a real environment with a position in
-    // envDevices to slot into, and "first" is a more predictable,
-    // discoverable default than mixing it alphabetically among whichever
-    // environments happen to sort near "Global".
+    // The environments in envDevices' order (groupRowsByEnvironment says
+    // why it's the only order used). Global schedules belong to none of
+    // them, so they're a group of their own, always first.
     const globalRows = rows.filter((r) => r.environmentDeviceId === undefined);
     const envGroups = groupRowsByEnvironment(rows, envDevices, (bucketRows) => sortScheduleRows(bucketRows, sortBy));
     const globalGroup = globalRows.length > 0 ? [{ label: labels.global, rows: sortScheduleRows(globalRows, sortBy) }] : [];
@@ -300,15 +289,11 @@ export class DockhandSchedulesCard extends LitElement implements LovelaceCard {
     fireEvent(this, 'hass-more-info', { entityId });
   }
 
-  /** Any environment device or the schedules hub can supply Dockhand's base
-   * origin — schedules aren't split across per-instance URLs, ha-dockhand's
-   * own _schedules_url() always points at the same single Dockhand
-   * instance's /schedules page regardless of which environment a given
-   * schedule belongs to. */
-  private _resolveBaseUrl(envDevices: EnvironmentDeviceOption[]): string | null {
-    if (!this._hass) return null;
-    for (const env of envDevices) {
-      const url = getDockhandBaseUrl(this._hass.devices[env.deviceId]?.configuration_url);
+  /** Dockhand's address, for the link to its Schedules page: from the first
+   * environment, or a schedule when only global ones are shown. */
+  private _resolveBaseUrl(envDevices: EnvironmentDeviceOption[], rows: ScheduleRow[]): string | null {
+    for (const { deviceId } of [...envDevices, ...rows]) {
+      const url = getDockhandBaseUrl(this._hass?.devices[deviceId]?.configuration_url);
       if (url) return url;
     }
     return null;
@@ -323,11 +308,8 @@ export class DockhandSchedulesCard extends LitElement implements LovelaceCard {
     // device id (known here, from which environment's own
     // getScheduleDevicesForEnvironment() call produced it) — carried
     // through to each row below for correct environmentOrder lookup when
-    // grouping/sorting by environment. Deliberately not re-derived later
-    // from the schedule entity's own `environment` attribute (a display
-    // name, not a device id, and the wrong thing to match array indices
-    // against — see groupScheduleRows' own comment on the bug this once
-    // caused).
+    // grouping/sorting by environment. Not taken from the schedule entity's
+    // own `environment` attribute, which is a display name.
     const scheduleDevices = envDevices.flatMap((env) => {
       const envDevice = this._hass!.devices[env.deviceId];
       const devices = envDevice ? getScheduleDevicesForEnvironment(this._hass!, envDevice) : [];
@@ -378,7 +360,7 @@ export class DockhandSchedulesCard extends LitElement implements LovelaceCard {
     if (!this._config || !this._hass) return html``;
 
     const { rows, envDevices } = this._buildRows();
-    const base = this._resolveBaseUrl(envDevices);
+    const base = this._resolveBaseUrl(envDevices, rows);
     // First included environment, not "the" environment — this card can
     // show several. Composed mode (Area/Device/Floor) resolves against
     // whichever one happens to be first in display order; Custom mode

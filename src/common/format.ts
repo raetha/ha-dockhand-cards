@@ -23,7 +23,7 @@ export function formatBytes(bytes: number | undefined | null, source?: LocaleSou
   if (bytes === undefined || bytes === null || Number.isNaN(bytes)) return '—';
   if (bytes === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const exponent = Math.min(Math.floor(Math.log(Math.abs(bytes)) / Math.log(1024)), units.length - 1);
+  const exponent = Math.min(Math.max(0, Math.floor(Math.log(Math.abs(bytes)) / Math.log(1024))), units.length - 1);
   const value = bytes / Math.pow(1024, exponent);
   return `${formatDecimal(value, source, exponent === 0 ? 0 : decimals)} ${units[exponent]}`;
 }

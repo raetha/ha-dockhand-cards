@@ -15,7 +15,6 @@ import { html as staticHtml, unsafeStatic } from 'lit/static-html.js';
 import { fireEvent } from 'custom-card-helpers';
 import type { HomeAssistant } from '../common/ha-types';
 import { getEnvironmentDevices, getInstanceName } from '../common/device-utils';
-import {  } from '../common/format';
 import { t, type EditorTranslationKey } from '../common/i18n-editor';
 import { editorFormStyles, sortableRowStyles } from '../common/editor-styles';
 import { renderEnvironmentOrderSection } from '../common/environment-scope-editor';

@@ -182,16 +182,20 @@
     locale: { language: 'en', number_format: 'language', time_format: 'language' },
     themes: { darkMode: !document.documentElement.classList.contains('light') },
     callApi: async (method, path) => {
-      // Fake 24h-ish history for the CPU/Memory sparklines: a short,
-      // gently varying series so the chart has something to draw.
+      // The last 15 minutes of an environment's CPU and memory, a gently
+      // varying series each, answered as Home Assistant does: one series per
+      // entity that has history, named by its first state only.
       if (path.startsWith('history/period')) {
         const now = Date.now();
-        const series = (base, jitter) =>
-          Array.from({ length: 20 }, (_, i) => ({
-            state: String(Math.max(0, base + (Math.sin(i / 2) * jitter))),
+        const ids = new URLSearchParams(path.slice(path.indexOf('?'))).get('filter_entity_id').split(',');
+        return ids.map((entity_id) => {
+          const [base, jitter] = entity_id.includes('memory') ? [41, 3] : [3.5, 1.5];
+          return Array.from({ length: 20 }, (_, i) => ({
+            ...(i === 0 ? { entity_id } : {}),
+            state: String(Math.max(0, base + Math.sin(i / 2) * jitter)),
             last_changed: new Date(now - (20 - i) * 45000).toISOString()
           }));
-        return [series(3.5, 1.5), series(41, 3)];
+        });
       }
       return [];
     },

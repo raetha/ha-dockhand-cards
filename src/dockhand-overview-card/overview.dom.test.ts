@@ -87,46 +87,102 @@ describe('Overview editor detail views', () => {
     inner.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
   }
 
-  it('writes a section default under the section prefix and removes a cleared one', async () => {
-    const el = await mount('dockhand-overview-card-editor', { ...ALL_SECTIONS, stacks_group_by: 'status' });
+  type EmbeddedForm = Element & { data: Record<string, unknown> };
+  /** Changes some fields in an embedded editor's form holding them, which
+   * emits its whole data, defaults filled in, as ha-form does. */
+  async function edit(inner: Element, field: string, value: unknown): Promise<void> {
+    const form = [...inner.shadowRoot!.querySelectorAll('ha-form')].find((f) => field in (f as EmbeddedForm).data) as EmbeddedForm;
+    form.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...form.data, [field]: value } }, bubbles: true, composed: true }));
+    await rendered(inner);
+  }
+  const openSection = async (el: Lit, index: number): Promise<Element> => {
+    el.shadowRoot!.querySelectorAll('.section-order-row')[index].querySelector<HTMLElement>('.row-action-btn')!.click();
+    await rendered(el);
+    return el.shadowRoot!.querySelector(EMBEDDED)!;
+  };
+  /** Opens an environment's settings; returns its id and embedded editors. */
+  const openEnvironment = async (el: Lit): Promise<{ id: string; editor: (card: string) => Element }> => {
+    el.shadowRoot!.querySelector<HTMLElement>('.order-row:not(.section-order-row) .row-action-btn')!.click();
+    await rendered(el);
+    const editor = (card: string) => el.shadowRoot!.querySelector(`dockhand-${card}-card-editor`)!;
+    return { id: (editor('stacks') as Element & { _config: { device_id: string } })._config.device_id, editor };
+  };
+  const last = <T>(items: T[]): T => items[items.length - 1];
+  const SECTIONS = ['environments', 'vulnerabilities', 'updates', 'schedules', 'stacks', 'containers'];
+  const PREFIX = /^(environment|vulnerabilities|updates|schedules|stacks|containers)_/;
+
+  it('saves nothing when an embedded editor only repeats what applies', async () => {
+    const el = await mount('dockhand-overview-card-editor', ALL_SECTIONS);
     const seen = changes(el);
-    for (let i = 0; i < 6; i++) {
-      const rows = [...el.shadowRoot!.querySelectorAll('.section-order-row')];
-      (rows[i].querySelector('.row-action-btn') as HTMLElement).click();
-      await rendered(el);
-      const inner = el.shadowRoot!.querySelector(EMBEDDED)!;
-      expect(inner).not.toBeNull();
-      emit(inner, { type: 'custom:x', device_id: '', group_by: 'none', sort_by: undefined, stacks_group_by: undefined });
-      (el.shadowRoot!.querySelector('.detail-header .row-action-btn') as HTMLElement).click();
+    for (const [i] of SECTIONS.entries()) {
+      const inner = await openSection(el, i);
+      for (const form of inner.shadowRoot!.querySelectorAll('ha-form')) {
+        form.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...(form as EmbeddedForm).data } } }));
+        expect(Object.keys(last(seen)).filter((key) => PREFIX.test(key)), inner.localName).toEqual([]);
+      }
+      el.shadowRoot!.querySelector<HTMLElement>('.detail-header .row-action-btn')!.click();
       await rendered(el);
     }
-    expect(seen.length).toBe(6);
-    expect(seen[seen.length - 1]).not.toHaveProperty('type', 'custom:x');
-    // Every embedded editor follows later hass updates.
-    el.hass = harnessHass();
+    await openEnvironment(el);
+    for (const inner of el.shadowRoot!.querySelectorAll(EMBEDDED)) {
+      for (const form of inner.shadowRoot!.querySelectorAll('ha-form')) {
+        form.dispatchEvent(new CustomEvent('value-changed', { detail: { value: { ...(form as EmbeddedForm).data } } }));
+        expect(last(seen), inner.localName).not.toHaveProperty('environments_overrides');
+      }
+    }
   });
 
-  it('keeps per-environment overrides and prunes empty ones', async () => {
+  it('writes a section default under its prefix, and removes a cleared one', async () => {
+    const el = await mount('dockhand-overview-card-editor', { ...ALL_SECTIONS, stacks_filters: { status: ['running'] }, stacks_group_by: 'status' });
+    const seen = changes(el);
+    const inner = await openSection(el, SECTIONS.indexOf('stacks'));
+    await edit(inner, 'sort_by', 'cpu');
+    expect(last(seen)).toMatchObject({ type: 'custom:dockhand-overview-card', stacks_filters: { status: ['running'] }, stacks_group_by: 'status', stacks_sort_by: 'cpu' });
+    await rendered(el);
+    await edit(inner, 'filter_status', []);
+    expect(last(seen)).not.toHaveProperty('stacks_filters');
+    expect(last(seen)).toMatchObject({ stacks_sort_by: 'cpu' });
+  });
+
+  it("shows an environment the section's settings, and saves only what it changes", async () => {
     const el = await mount('dockhand-overview-card-editor', {
       ...ALL_SECTIONS,
-      environments_overrides: { env_1: { stacks: { group_by: 'status' } } }
+      stacks_layout: 'chips',
+      stacks_filters: { status: ['running'] },
+      schedules_show_stats: false,
+      environment_mode: 'detailed',
+      environments_overrides: { other: { stacks: { group_by: 'status' } } }
     });
     const seen = changes(el);
-    const edit = el.shadowRoot!.querySelector<HTMLElement>('.order-row:not(.section-order-row) .row-action-btn')!;
-    edit.click();
-    await rendered(el);
-    const inners = [...el.shadowRoot!.querySelectorAll(EMBEDDED)];
-    expect(inners.length).toBe(6);
-    el.hass = harnessHass();
-    for (const inner of inners) emit(inner, { type: 'custom:x', device_id: 'env_1', show_settings_link: false });
-    for (const inner of inners) emit(inner, { type: 'custom:x', device_id: 'env_1', name: '', visible_badges: [] });
-    // The first environment listed is another one: its overrides come and
-    // go while env_1's stay untouched.
-    const [edited] = Object.keys(seen[0].environments_overrides as object).filter((id) => id !== 'env_1');
-    expect(seen[0].environments_overrides).toMatchObject({ [edited]: { environment: { show_settings_link: false } }, env_1: { stacks: { group_by: 'status' } } });
-    expect(seen[seen.length - 1]!.environments_overrides).toEqual({ env_1: { stacks: { group_by: 'status' } } });
+    const { id, editor } = await openEnvironment(el);
+    const config = (card: string) => (editor(card) as Element & { _config: Record<string, unknown> })._config;
+    expect(config('stacks')).toMatchObject({ layout: 'chips', filters: { status: ['running'] } });
+    expect(config('schedules')).toMatchObject({ show_stats: false });
+    expect(config('schedules')).not.toHaveProperty('device_id');
+    expect(config('environment')).toMatchObject({ mode: 'detailed' });
 
-    (el.shadowRoot!.querySelector('.detail-header .row-action-btn') as HTMLElement).click();
+    await edit(editor('stacks'), 'sort_by', 'cpu');
+    await edit(editor('schedules'), 'sort_by', 'name');
+    const others = { other: { stacks: { group_by: 'status' } } };
+    expect(last(seen).environments_overrides).toEqual({ ...others, [id]: { stacks: { sort_by: 'cpu' }, schedules: { sort_by: 'name' } } });
+    await rendered(el);
+
+    // Clearing what the section sets is a choice of this environment's own.
+    await edit(editor('stacks'), 'filter_status', []);
+    await edit(editor('stacks'), 'visible_badges', []);
+    expect(last(seen).environments_overrides).toMatchObject({ [id]: { stacks: { sort_by: 'cpu', filters: {}, visible_badges: [] } } });
+    await rendered(el);
+
+    // Everything back to the section's settings leaves no override behind.
+    emit(editor('stacks'), { type: 'custom:x', device_id: id, name: '', layout: 'chips', filters: { status: ['running'] } });
+    await edit(editor('schedules'), 'sort_by', 'status');
+    expect(last(seen).environments_overrides).toEqual(others);
+
+    // Every embedded editor follows later hass updates.
+    el.hass = harnessHass({ language: 'de' });
+    await rendered(editor('stacks'));
+    expect(editor('stacks').shadowRoot!.querySelector<Element & { hass: { language: string } }>('ha-form')!.hass.language).toBe('de');
+    el.shadowRoot!.querySelector<HTMLElement>('.detail-header .row-action-btn')!.click();
     await rendered(el);
     expect(el.shadowRoot!.querySelector('.detail-header')).toBeNull();
   });
@@ -134,12 +190,11 @@ describe('Overview editor detail views', () => {
   it('drops the overrides key once the last override is cleared', async () => {
     const el = await mount('dockhand-overview-card-editor', ALL_SECTIONS);
     const seen = changes(el);
-    el.shadowRoot!.querySelector<HTMLElement>('.order-row:not(.section-order-row) .row-action-btn')!.click();
-    await rendered(el);
-    const inner = el.shadowRoot!.querySelector(EMBEDDED)!;
-    emit(inner, { type: 'custom:x', show_settings_link: false });
-    emit(inner, { type: 'custom:x' });
-    expect(seen[seen.length - 1]).not.toHaveProperty('environments_overrides');
+    const { id, editor } = await openEnvironment(el);
+    await edit(editor('stacks'), 'show_settings_link', false);
+    expect(last(seen).environments_overrides).toEqual({ [id]: { stacks: { show_settings_link: false } } });
+    await edit(editor('stacks'), 'show_settings_link', true);
+    expect(last(seen)).not.toHaveProperty('environments_overrides');
   });
 
   it('falls back to the list when the environment being edited disappears', async () => {
