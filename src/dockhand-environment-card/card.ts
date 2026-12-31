@@ -567,7 +567,7 @@ export class DockhandEnvironmentCard extends LitElement implements LovelaceCard 
             ? html`<div class="label-row">
                 ${labels.map((l) => {
                   const { color, bgColor } = getLabelColors(l);
-                  return html`<span class="label-pill" style="color: ${color}; background: ${bgColor};">${l}</span>`;
+                  return html`<span class="label-pill" style="color: ${color}; background: ${bgColor};"><span class="truncate" title=${l}>${l}</span></span>`;
                 })}
               </div>`
             : nothing}

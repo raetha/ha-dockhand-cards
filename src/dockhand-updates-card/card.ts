@@ -246,7 +246,7 @@ export class DockhandUpdatesCard extends LitElement implements LovelaceCard {
                   baseClass: 'header-icon filled',
                   busy: this._triggering,
                   icon: 'mdi:arrow-up-circle',
-                  text: updateAllLabel,
+                  text: html`<span class="button-text">${updateAllLabel}</span>`,
                   title: this._triggering
                     ? t(this._hass, 'updating')
                     : installable.length === 0
@@ -320,7 +320,7 @@ export class DockhandUpdatesCard extends LitElement implements LovelaceCard {
           <ha-icon class="update-icon ${u.kind}" icon=${UPDATE_ROW_ICONS[u.kind]} title=${title ?? nothing}></ha-icon>
           <span class="item-name">${u.name}</span>
         </div>
-        <div class="cell version end">${tag}<span class="version-text" title=${title ?? nothing}>${versionText}</span></div>
+        <div class="cell version end">${tag}<span class="version-text" title=${title ?? nothing}>${typeof versionText === 'string' ? html`<span class="version-new">${versionText}</span>` : versionText}</span></div>
       </div>
     `;
   }

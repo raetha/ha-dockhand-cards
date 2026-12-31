@@ -59,7 +59,7 @@ type RenderIconBaseOpts = {
    * a row's own "84%" next to a CPU icon, a count next to an update
    * icon. Omit for an icon-only element (every header-icon usage, and
    * some row-icon ones). */
-  text?: string;
+  text?: string | TemplateResult;
   /** Shows a spinner in place of the icon while an action it started is in
    * flight (Updates card's own header buttons). Pair with `disabled`. */
   busy?: boolean;

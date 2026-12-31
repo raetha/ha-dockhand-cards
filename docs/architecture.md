@@ -177,7 +177,7 @@ Wedges and rounded corners come from `d3-shape`'s `arc()`, the one dependency be
 - **`updateStatus` / `updateKindIcon` / `renderUpdateKindIcon`** (`common/update-kind.ts`): what an update entity that's on means — `installable`, `tag` (newer tag only), `pinned` (moved digest on a digest-pinned image) or `held` (`update_held_hours`); the last three have nothing to install. Orange arrow, grey tag, orange pin, grey clock, as in Dockhand's containers list.
 - **`renderTagPills` / `containerTags`** (`common/tag-pills.ts`): Dockhand tags as colored pills, plus the count pill `RowFitController` swaps in; the pill group shrinks before the name does. `containerTags()` adds a container's stack's tags after its own, read from the stack's Status sensor through the container device's parent, so ha-dockhand stores each only once: outlined when only the stack has one, filled and outlined when both do. `stackTags()` outlines a stack's own tags on the Stacks and Stack cards too, so an outline means a stack's tag everywhere. The container Tags filter uses it too.
 - **`PairGridController`** (`common/pair-grid.ts`): stacks every `.grid-2` pair at once when the widest item won't fit in half the width, measured from content.
-- **`RowFitController`** (`common/row-fit.ts`): on a list row whose name would be cut, tags that don't fit fold into one count pill (`.compact-tags`), or are left out when even that doesn't fit (`.no-tags`); then the name's environment, type and instance pills (`.name-label`) when the name would show less than 6em (`.no-labels`). A name counts as cut by its fractional widths (a range around its text against its box): the browser draws an ellipsis for any overflow, which whole-pixel `scrollWidth`/`clientWidth` can miss. For an aligned list it then sets the name track's minimum, drops an Updates row's tag pill text when its version would be cut (`.compact-version`) and makes the list scroll sideways if it still doesn't fit (`.overflowing`); §13. Measured with the classes off each time, so rows don't flip back and forth.
+- **`RowFitController`** (`common/row-fit.ts`): on a list row whose name would be cut, tags that don't fit fold into one count pill (`.compact-tags`), or are left out when even that doesn't fit (`.no-tags`); then the name's environment, type and instance pills (`.name-label`) when the name would show less than 6em (`.no-labels`). A name counts as cut by its fractional widths (a range around its text against its box): the browser draws an ellipsis for any overflow, which whole-pixel `scrollWidth`/`clientWidth` can miss. For an aligned list it then sets the name track's minimum, drops an Updates row's tag pill text when its version would be cut (`.compact-version`) and makes the list scroll sideways if it still doesn't fit (`.overflowing`); §13. In the header, a button's text (`.button-text`, the Updates card's Update all) gives way to its icon when the card's name would show less than 6em (`.compact-action`). Measured with the classes off each time, so rows don't flip back and forth.
 
 ## 18. CSS classes
 
@@ -200,13 +200,13 @@ Every class in use. `docs/styling.md`'s card_mod section is the public subset.
 | `.hero-row`, `.hero-word` | A card's most prominent value (12px padded row) and the value itself (also the Container card's health chip). |
 | `.stacked-pair` | A line plus secondary content, 2px apart. |
 | `.list` | List row container, `display: contents`. |
-| `.row`, `.row-left`, `.row-right` | The default data row and its groups. |
+| `.row`, `.row-left`, `.row-right` | The default data row and its groups. A value that doesn't fit beside its `.row-icon` label goes on its own line. |
 | `.row-target` | The keyboard and screen-reader button within a row or card that's clickable as a whole with the mouse, so the row's own buttons aren't nested in it. |
 | `.list.aligned`, `.cell` | A list whose row details line up in columns, and a row's cell in one (§13). |
 | `.row-actions`, `.row-control`, `.row-control-slot` | A list row's controls column, its buttons, and an unused slot. |
 | `.item-name` | A row's name: `flex: 1`, truncating. |
 | `.row-icon` | Small icon with optional text: a row's state icon or a trailing badge. Color modifiers. |
-| `.label-row`, `.label-pill` | A wrapping row of pills (8px gap) and the pill (12px text, `line-height: 1`). |
+| `.label-row`, `.label-pill` | A wrapping row of pills (8px gap; one wider than the line cuts its text) and the pill (12px text, `line-height: 1`). |
 | `.tag-pills`, `.tag-pill` (+ `.from-stack`, `.also-stack`), `.tag-summary` | A row's or header's Dockhand tags, shrinking before the name; outlined where a stack has them; the count that replaces them when they don't fit. |
 | `.compact-tags`, `.no-tags`, `.no-labels`, `.name-label` | What `RowFitController` sets on a row, and the pills it can leave out (§17). |
 | `.filtered-note` | Under a filtered list: how many rows filters hide. |
@@ -215,7 +215,7 @@ Every class in use. `docs/styling.md`'s card_mod section is the public subset.
 | `.grid-2` (+ `.stacked`) | Two self-contained items side by side; `.stacked` from `PairGridController`. |
 | `.fit-parts` | A value of pieces (`8.1%`, `· 41.5 MB`, `/ 512.0 MB`) that drops pieces from the end when narrow, via `renderFitParts()` (`common/fit-parts.ts`). |
 | `.bar-track`, `.bar-fill` | A CPU/memory bar; `.bar-fill` takes `.ok`/`.warn`/`.error`. |
-| `.stats-row`, `.stat` | Centered icon+count items spread evenly; `.stat` colored per instance. |
+| `.stats-row`, `.stat` | Centered icon+count items spread evenly, wrapping when they don't fit; `.stat` colored per instance. |
 | `.ok`, `.warn`, `.error`, `.accent`, `.neutral` | The shared color modifiers. |
 
 ### Card-specific

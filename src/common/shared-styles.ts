@@ -157,6 +157,11 @@ export const sharedStyles = css`
     font-size: var(--ha-font-size-s, 12px);
     font-weight: 500;
   }
+  /* RowFitController: the button's text would leave the card's name next to
+   * nothing, so its icon and tooltip say it. */
+  .card-header.compact-action .button-text {
+    display: none;
+  }
   .header-icon.filled:hover {
     opacity: 0.85;
   }
@@ -310,6 +315,18 @@ export const sharedStyles = css`
     font-weight: 500;
     background: var(--divider-color);
     flex-shrink: 0;
+  }
+  /* A line of pills (a card's labels, a stack's containers) wraps, and one
+   * wider than the whole line cuts its text rather than leave the card. The
+   * padding, taken back by the margin, is room for a g's tail, which the
+   * line height of 1 would clip. */
+  .label-row > .label-pill {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+  .label-pill > .truncate {
+    padding-block: 0.15em;
+    margin-block: -0.15em;
   }
   /* .row ha-icon (16px, further down) would otherwise win for a pill
    * inside a row and make it taller than the row's own icon. */
@@ -496,6 +513,16 @@ export const sharedStyles = css`
     gap: var(--ha-space-2, 8px);
     font-size: var(--ha-font-size-s, 12px);
   }
+  /* Where a label and its value don't fit side by side (large text, a long
+   * translation), the value goes on a line of its own, still on the right.
+   * One made of parts (fit-parts.ts) drops parts instead. */
+  .row:has(> .row-icon + .row-right:last-child:not(.fit-parts)) {
+    flex-wrap: wrap;
+    row-gap: var(--ha-space-1, 4px);
+  }
+  .row > .row-icon + .row-right:last-child:not(.fit-parts) {
+    margin-left: auto;
+  }
   /* An icon with a label or a value beside it, in one of the status colors
    * below. A card maps its own states to those with a lookup table
    * (HEALTH_STATUS_CLASS in const.ts), not another modifier. */
@@ -635,13 +662,18 @@ export const sharedStyles = css`
   }
   /* Icon and count pairs (the Environment card's containers, the Schedules
    * card's results), spread over the width by flex, which needs no column
-   * count kept in step with how many a card shows. */
+   * count kept in step with how many a card shows. Those that don't fit go
+   * on a second line. */
+  .stats-row {
+    flex-wrap: wrap;
+  }
   .stats-row .stat {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: var(--ha-space-1, 4px);
     line-height: 1;
+    white-space: nowrap;
   }
   /* The line between two blocks of content. Margin, not padding: padding
    * would only add space below the border. With the 4px of each neighbor

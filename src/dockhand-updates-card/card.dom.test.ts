@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { DockhandUpdatesCard } from './card';
 import { makeDevice, makeEntity, makeHass, makeState } from '../common/test-fixtures';
 import type { HomeAssistant } from '../common/ha-types';
-import { mount as mountTag, type Lit } from '../common/mount.test-helpers';
+import { mount as mountTag, rendered, type Lit } from '../common/mount.test-helpers';
 
 type UpdatesCardElement = Lit;
 
@@ -189,6 +189,25 @@ describe('Updates card newer version tag', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("keeps just the Update all button's icon when its text would leave no room for the card's name", async () => {
+    const card = await mount(hassWithUpdates([{ name: 'nextcloud', installed: '34.0.2', latest: '35.0.0' }]));
+    const header = card.shadowRoot!.querySelector('.card-header')!;
+    const title = header.querySelector('.header-left .truncate')!;
+    expect(header.querySelector('.button-text')!.textContent).toBe('Update all');
+    let width = 200;
+    Object.defineProperty(title, 'scrollWidth', { configurable: true, get: () => 200 });
+    Object.defineProperty(title, 'clientWidth', { configurable: true, get: () => width });
+    const compactAt = async (shown: number): Promise<boolean> => {
+      width = shown;
+      title.setAttribute('data-shown', String(shown));
+      (card as unknown as { requestUpdate(): void }).requestUpdate();
+      await rendered(card);
+      return header.classList.contains('compact-action');
+    };
+    expect(await compactAt(30)).toBe(true);
+    expect(await compactAt(120)).toBe(false);
   });
 
   it('shows the tag as the row icon when the newer tag is the only update', async () => {

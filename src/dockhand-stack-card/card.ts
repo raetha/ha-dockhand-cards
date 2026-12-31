@@ -228,9 +228,9 @@ export class DockhandStackCard extends LitElement implements LovelaceCard {
                         role="button"
                         @click=${() => this._moreInfo(info.entityId)}
                         @keydown=${onKeydownActivate(() => this._moreInfo(info.entityId))}
-                        >${updateIcon}${stateIcon}${name}</span
+                        >${updateIcon}${stateIcon}<span class="truncate" title=${name}>${name}</span></span
                       >`
-                    : html`<span class="label-pill">${name}</span>`;
+                    : html`<span class="label-pill"><span class="truncate" title=${name}>${name}</span></span>`;
                 })}
               </div>
             </div>
