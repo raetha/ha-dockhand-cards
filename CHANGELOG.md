@@ -10,6 +10,10 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+### Internal
+
+- Build tooling past its security advisories: the HTML minifier used at build time moves from the deprecated, unpatched `html-minifier-next` to its continuation `html-minifier` 5.8.3, and minimatch (used by the linter) to 11.0.31. Neither ships in the cards. The new minifier also compacts templates in five source files the old one skipped, so the card file is about 1 KB smaller; only whitespace in the markup changes, none of it where the cards' layout shows it.
+
 ## [2.3.1] - 2026-12-23
 
 Links for a Dockhand that runs as a Home Assistant app. Nothing to do before upgrading; it needs ha-dockhand 2.3.1 for those links.

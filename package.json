@@ -45,8 +45,7 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.19",
-    "html-minifier-next": "^9.1.2",
+    "html-minifier-next": "npm:html-minifier@^5.8.3",
     "css-what": "^8.1.0",
     "css-select": "^7.0.0",
     "@lit-labs/rollup-plugin-minify-html-literals": {
