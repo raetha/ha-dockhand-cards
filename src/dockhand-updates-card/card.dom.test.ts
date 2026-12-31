@@ -113,6 +113,23 @@ describe.each([
   });
 });
 
+/** Stands in for the browser's ResizeObserver; `resize()` tells every
+ * observer that its card changed size. */
+function stubResizeObserver(): { resize: () => void } {
+  const callbacks: Array<() => void> = [];
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      observe(): void {}
+      disconnect(): void {}
+    }
+  );
+  return { resize: () => callbacks.forEach((callback) => callback()) };
+}
+
 describe('Updates card newer version tag', () => {
   function hassWithUpdates(rows: { name: string; installed: string; latest: string; newer?: string; state?: string; extra?: Record<string, unknown> }[]) {
     const env = makeDevice({ id: 'env-device', identifiers: [['dockhand', 'entry_env_1']], config_entry_id: 'entry', name: 'Nebula' });
@@ -164,28 +181,38 @@ describe('Updates card newer version tag', () => {
   });
 
   it('keeps just the tag pill’s icon when the version beside it would be cut', async () => {
-    const callbacks: Array<() => void> = [];
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          callbacks.push(callback);
-        }
-        observe(): void {}
-        disconnect(): void {}
-      }
-    );
+    const { resize } = stubResizeObserver();
     try {
       const card = await mount(hassWithUpdates([{ name: 'nextcloud', installed: '34.0.2', latest: '35.0.0', newer: '36.0.1' }]));
       const r = row(card, 'nextcloud');
       let cut = false;
       Object.defineProperty(r.querySelector('.version-old')!, 'scrollWidth', { configurable: true, get: () => (cut ? 80 : 40) });
       Object.defineProperty(r.querySelector('.version-old')!, 'clientWidth', { configurable: true, get: () => 40 });
-      callbacks.forEach((callback) => callback());
+      resize();
       expect(r.classList.contains('compact-version')).toBe(false);
       cut = true;
-      callbacks.forEach((callback) => callback());
+      resize();
       expect(r.classList.contains('compact-version')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps just the Update all button's icon when its text would leave no room for the card's name", async () => {
+    const { resize } = stubResizeObserver();
+    try {
+      const card = await mount(hassWithUpdates([{ name: 'nextcloud', installed: '34.0.2', latest: '35.0.0' }]));
+      const header = card.shadowRoot!.querySelector('.card-header')!;
+      const title = header.querySelector('.header-left .truncate')!;
+      expect(header.querySelector('.button-text')!.textContent).toBe('Update all');
+      let shown = 30;
+      Object.defineProperty(title, 'scrollWidth', { configurable: true, get: () => 200 });
+      Object.defineProperty(title, 'clientWidth', { configurable: true, get: () => shown });
+      resize();
+      expect(header.classList.contains('compact-action')).toBe(true);
+      shown = 120;
+      resize();
+      expect(header.classList.contains('compact-action')).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
