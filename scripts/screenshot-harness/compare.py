@@ -1,10 +1,10 @@
 """Compare two folders of screenshots pixel by pixel.
 
-    python3 compare.py BEFORE AFTER [--show]
+    python3 compare.py BEFORE AFTER [--show] [--files]
 
 Lists each picture as the same, changed (how many pixels, the largest difference and where) or in
-only one folder. `--show` also prints each changed pair, side by side, as base64 WebP, for reading
-from a CI log.
+only one folder. For reading from a CI log (read-log.py), `--show` also prints each changed pair,
+side by side as WebP, and `--files` each changed picture as it is in AFTER.
 """
 
 import base64
@@ -17,7 +17,7 @@ from PIL import Image, ImageChops
 
 def main() -> None:
     before, after = sys.argv[1:3]
-    show = "--show" in sys.argv
+    show, files = "--show" in sys.argv, "--files" in sys.argv
     names = sorted({n for d in (before, after) for n in os.listdir(d) if n.endswith(".png")})
     same = 0
     for name in names:
@@ -46,7 +46,10 @@ def main() -> None:
             sheet.paste(b, (a.width + 20, 0), b)
             data = io.BytesIO()
             sheet.save(data, "WEBP", quality=70)
-            print(f"IMAGE {name} {base64.b64encode(data.getvalue()).decode()}")
+            print(f"PICTURE {name}.webp {base64.b64encode(data.getvalue()).decode()}")
+        if files:
+            with open(paths[1], "rb") as picture:
+                print(f"PICTURE {name} {base64.b64encode(picture.read()).decode()}")
     print(f"{same} of {len(names)} identical")
 
 

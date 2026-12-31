@@ -1,0 +1,97 @@
+name: Visual checks
+
+# The cards in a real browser: screenshots of the latest release against this branch, the cards at
+# their extremes, accessibility and speed (docs/development.md -> "Visual checks"). Runs only when
+# asked, never as part of `CI passed`: push to a branch named `try/visual-<topic>`, or run it from
+# the Actions tab once it's on `main`. Everything it finds is in the job log, pictures included, so
+# a session that can't download artifacts can read it (scripts/screenshot-harness/read-log.py).
+
+on:
+  push:
+    branches: ["try/visual-*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: scripts/screenshot-harness
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            scripts/screenshot-harness/package-lock.json
+
+      - name: Build this branch
+        working-directory: .
+        run: |
+          npm ci
+          npm run build
+
+      - name: Get the latest release's cards
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          echo "Comparing with $tag"
+          gh release download "$tag" --dir release --pattern '*.js'
+
+      - name: Set up the harness
+        id: harness
+        run: |
+          npm ci
+          python3 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet -r requirements.txt
+          "$RUNNER_TEMP/venv/bin/playwright" install --with-deps chromium
+          (python3 -m http.server 8931 >/dev/null 2>&1 &)
+
+      - name: Screenshots of the release and of this branch
+        run: |
+          for build in release dist; do
+            cp ../../$build/*.js .
+            python3 screenshot.py
+            python3 screenshot.py --light
+            python3 screenshot-editors.py
+            mv out "out-$build"
+          done
+          echo "== the release against this branch"
+          python3 compare.py out-release out-dist --show
+          echo "== docs/images against this branch"
+          python3 compare.py ../../docs/images out-dist --files
+
+      # From here the harness serves this branch's cards, the last ones copied in.
+      - name: Extremes
+        if: ${{ !cancelled() && steps.harness.outcome == 'success' }}
+        run: python3 extremes.py --show
+
+      - name: Accessibility
+        if: ${{ !cancelled() && steps.harness.outcome == 'success' }}
+        run: python3 a11y.py --verbose
+
+      - name: Speed of the release and of this branch
+        if: ${{ !cancelled() && steps.harness.outcome == 'success' }}
+        run: |
+          for build in release dist; do
+            cp ../../$build/*.js .
+            echo "== $build"
+            python3 bench.py
+          done

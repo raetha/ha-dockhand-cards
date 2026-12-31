@@ -27,7 +27,7 @@ A round of fixes: Overview card settings that stick, a CPU and memory history th
 ### Internal
 
 - Build tooling past its security advisories: the HTML minifier used at build time moves from the deprecated, unpatched `html-minifier-next` to its continuation `html-minifier` 5.8.3, and minimatch (used by the linter) to 11.0.31. Neither ships in the cards. The new minifier also compacts templates in five source files the old one skipped, with only whitespace in the markup changing, none of it where the cards' layout shows it.
-- The screenshot harness gains a check of the cards at their extremes (narrow, large text, long names, keyboard) and a screenshot comparison.
+- The screenshot harness gains a check of the cards at their extremes (narrow, large text, long names, keyboard) and a screenshot comparison, and a **Visual checks** workflow runs all of its checks on GitHub Actions, only when asked. The pictures in the docs now come from it.
 - Development dependencies updated (typescript-eslint 8.79.0 and the packages below it); the built cards are byte-for-byte unchanged by those.
 
 ## [2.3.1] - 2026-12-23
