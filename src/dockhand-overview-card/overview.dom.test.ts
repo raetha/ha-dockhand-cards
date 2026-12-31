@@ -174,7 +174,7 @@ describe('Overview editor detail views', () => {
     await rendered(el);
 
     // Everything back to the section's settings leaves no override behind.
-    emit(editor('stacks'), { type: 'custom:x', device_id: id, name: '', layout: 'chips', filters: { status: ['running'] } });
+    emit(editor('stacks'), { type: 'custom:x', device_id: id, name: '', layout: 'chips', filters: { status: ['running'] }, visible_badges: ['tags', 'type', 'updates', 'container_count'] });
     await edit(editor('schedules'), 'sort_by', 'status');
     expect(last(seen).environments_overrides).toEqual(others);
 

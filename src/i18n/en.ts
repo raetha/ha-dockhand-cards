@@ -320,6 +320,8 @@ export const editor = {
   dashboard_environments_hint: 'Drag to reorder; environments you leave out stay listed, dimmed. With only one, the dashboard opens on that environment’s page instead of an overview, which suits a dashboard per environment.',
   dashboard_overview_layout_hint: 'Drag cards between columns, or to Hide to leave them out, and open a card’s settings with its pencil. Three or more environments take two columns, so the page is then one column wider than set here.',
   dashboard_columns: 'Columns',
+  dashboard_columns_fewer: 'Fewer columns',
+  dashboard_columns_more: 'More columns',
   dashboard_column: 'Column {n}',
   dashboard_applies_container: 'These settings are for every Container card on every Containers page.',
   dashboard_applies_stack: 'These settings are for every Stack card on every Stacks page.',

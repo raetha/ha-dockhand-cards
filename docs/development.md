@@ -124,15 +124,13 @@ Semantic versioning. The canonical policy is ha-dockhand's [`docs/semver.md`](ht
 - **Minor:** a new card, a new optional config key or editor field, new locale coverage. Also when picking up an ha-dockhand `translation_key` rename (which shows up here as entities silently no longer resolving, not a compile error): call out the ha-dockhand version needed in the changelog.
 - **Patch:** bug fixes, cosmetic fixes with no behavior change, translation fill-ins, docs.
 
-Small breaking changes wait for the planned 2.0.0 rather than forcing a major release on their own.
-
 ## Branches and releases
 
 | Branch | What goes there | What a push does |
 | --- | --- | --- |
 | `main` | Releases only: one squash-merged pull request per release. Never pushed to directly. | Releases the version if it has no tag yet; deletes test builds; resets `dev` (sync-dev). |
 | `dev` | Adopted work, and Dependabot's updates. `[Unreleased]` is kept current here. | Publishes a test build. |
-| `try/<topic>` | Experiments that may be dropped. Branched from `dev`. Keep the word `tags` out of the name: HACS validation fails a branch named `try/stack-tags` on its `hacs.json` and README images while the same commit passes under another name (2026-11-20). | Nothing by itself: open a (draft) pull request into `dev` to run CI. |
+| `try/<topic>` | Experiments that may be dropped. Branched from `dev`. Keep the word `tags` out of the name: HACS validation fails a branch named `try/stack-tags` on its `hacs.json` and README images while the same commit passes under another name (2026-11-20). | Nothing by itself: open a pull request into `dev` to run CI. |
 
 Adopted `try/` work is squash-merged into `dev`; ideas dropped for good get a line in [backlog.md](backlog.md).
 
@@ -140,7 +138,7 @@ Day to day:
 
 1. Claude runs `dev`: small, safe changes are committed to it directly; anything else goes on a `try/<topic>` branch with a pull request into `dev`, which Claude squash-merges once CI is green. Either way the `[Unreleased]` line comes with the change and `npm run verify` passes.
 2. The owner installs the test build from the Marketplace to try it on a real dashboard.
-3. `dev` stays releasable: a change that needs the owner's decision first waits on its `try/` branch (a draft pull request) until they've seen it.
+3. `dev` stays releasable: a change that needs the owner's decision first waits on its `try/` branch, its pull request open and saying so, until they've seen it. Never a draft: a session can't mark one ready, and GitHub won't merge it.
 
 Releasing (the owner decides when):
 

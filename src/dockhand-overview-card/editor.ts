@@ -104,7 +104,10 @@ const CARD_DEFAULTS: Record<OverviewSection, Record<string, unknown>> = {
   schedules: { group_by: 'none', sort_by: 'status', show_settings_link: true, show_stats: true, visible_badges: DEFAULT_COLUMN_SCHEDULE_BADGES, filters: {}, show_filtered_count: true, always_show_problems: false }
 };
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+// Lists here are sets: a multi-select saves its values in the order they
+// were ticked, and nothing reads that order.
+const comparable = (value: unknown): string => JSON.stringify(value, (_key, v: unknown) => (Array.isArray(v) ? [...(v as unknown[])].sort() : v));
+const same = (a: unknown, b: unknown): boolean => comparable(a) === comparable(b);
 
 /** What to save of a config an embedded editor emitted: the fields that
  * differ from `shared`, what applies without them. An editor leaves out a

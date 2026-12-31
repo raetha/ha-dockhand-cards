@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Zum Umsortieren ziehen; ausgelassene Umgebungen bleiben abgeblendet in der Liste. Bei nur einer öffnet das Dashboard direkt deren Seite statt einer Übersicht, passend für ein Dashboard pro Umgebung.',
   dashboard_overview_layout_hint: 'Karten zwischen Spalten ziehen oder zu „Ausblenden“, um sie wegzulassen; der Stift einer Karte öffnet ihre Einstellungen. Ab drei Umgebungen nehmen diese zwei Spalten ein, die Seite ist dann eine Spalte breiter als hier eingestellt.',
   dashboard_columns: 'Spalten',
+  dashboard_columns_fewer: 'Weniger Spalten',
+  dashboard_columns_more: 'Mehr Spalten',
   dashboard_column: 'Spalte {n}',
   dashboard_applies_container: 'Diese Einstellungen gelten für jede Container-Karte auf jeder Container-Seite.',
   dashboard_applies_stack: 'Diese Einstellungen gelten für jede Stack-Karte auf jeder Stack-Seite.',

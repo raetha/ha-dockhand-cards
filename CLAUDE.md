@@ -1,6 +1,6 @@
 # Notes for Claude sessions
 
-Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 5, vitest) for the [ha-dockhand](https://github.com/raetha/ha-dockhand) Home Assistant integration, installed through HACS as a Dashboard (plugin) repository. Real users install it, so changes to config keys or behavior need care. The canonical guide is `docs/development.md`; how the cards work and why is `docs/architecture.md`; the release checklist is `docs/quality.md`; ideas already evaluated and set aside are in `docs/backlog.md`. Read the guide, and the relevant part of the architecture doc, before changing anything. This file is the short version.
+Dockhand Cards: Lovelace cards (Lit 3, TypeScript 6 strict, Rollup 5, vitest) for the [ha-dockhand](https://github.com/raetha/ha-dockhand) Home Assistant integration, installed through HACS as a Dashboard (plugin) repository. Real users install it, so changes to config keys or behavior need care. The canonical guide is `docs/development.md`; how the cards work and why is `docs/architecture.md`; the release checklist is `docs/quality.md`; ideas already evaluated and set aside are in `docs/backlog.md`. Read the guide, and the relevant part of the architecture doc, before changing anything. This file is the short version.
 
 ## How we work
 
@@ -19,11 +19,11 @@ Dockhand Cards: Lovelace cards (Lit 3, TypeScript 5 strict, Rollup 5, vitest) fo
 
 ## Hard-won facts (details in docs/architecture.md)
 
-- Cards never call Dockhand's API: they only read `hass.states`, `hass.entities` and `hass.devices`. Entities resolve by `platform: "dockhand"` + `translation_key`, scoped to a device; devices are found by identifier patterns that must match ha-dockhand's `helpers.py` exactly (`env_<id>`, `container_<env_id>_<name>`, `stack_<env_id>_<name>`).
+- Cards never call Dockhand's API: they only read `hass.states`, `hass.entities` and `hass.devices`. Entities resolve by `platform: "dockhand"` + `translation_key`, scoped to a device; devices are found by identifier patterns that must match ha-dockhand's `helpers.py` exactly (`<entry_id>_env_<id>`, `<entry_id>_container_<env_id>_<name>`, `<entry_id>_stack_<env_id>_<name>`), anchored at the start, since a name can look like any of them.
 - `translation_key` is a cross-repo contract (`src/common/const.ts`): renaming one in ha-dockhand breaks the cards silently; adding one is free.
-- Every Dockhand instance numbers its first environment `1`, so a bare env_id never identifies an environment: device lookups must also require the same config entry (`sameConfigEntry` in `src/common/device-utils.ts`, §19). Label an *instance* by its devices' `configuration_url` host (`getInstanceLabel()`, §20).
+- Every Dockhand instance numbers its first environment `1`, so a bare env_id never identifies an environment: device lookups must also require the same config entry (`sameConfigEntry` in `src/common/device-utils.ts`, §19). Name an *instance* with `getInstanceName()` (§20).
 - A contributed translation's existing strings are never machine-retranslated; only new or substantially reworded ones are (`docs/development.md` → "Translations" records contributions).
-- "Would show more with X enabled" hints belong in the visual editor, not the live card, except when a core sensor or device is missing entirely (`.core-message`).
+- "Would show more with X enabled" hints belong in the visual editor, not the live card, except when a core sensor or device is missing entirely (`.card-message`).
 - Colors: HA's theme colors unchanged, Dockhand's meaning mapped onto them, every color a CSS custom property listed in `docs/styling.md` (`docs/development.md` → "Accessibility and colors").
 - Don't bump `typescript` to 7.x until typescript-eslint supports it (typescript-eslint#10940); Dependabot ignores it until then.
 - `@lit-labs/rollup-plugin-minify-html-literals` 0.2.0's peer range stops at Rollup 4, so `package.json`'s `overrides` points its `rollup` at ours (`$rollup`); it builds the same bundle on Rollup 5. Drop that override once a release of it allows Rollup 5. The `overrides` for `css-what`/`css-select` (its svgo's, past css-what's advisories) go when their dependents allow the fixed versions. Its minifier, `html-minifier-next`, is deprecated and unpatched, so an override installs its continuation `html-minifier` (5.6.4+ fixes its advisories) under the old name (`docs/development.md` → "Dependencies").

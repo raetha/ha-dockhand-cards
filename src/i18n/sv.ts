@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Dra för att ändra ordning; miljöer du utelämnar ligger kvar i listan, nedtonade. Med bara en öppnas instrumentpanelen på den miljöns sida i stället för en översikt, passande för en panel per miljö.',
   dashboard_overview_layout_hint: 'Dra kort mellan kolumner, eller till Dölj för att utelämna dem, och öppna ett korts inställningar med dess penna. Tre eller fler miljöer tar två kolumner, så sidan blir då en kolumn bredare än vad som är inställt här.',
   dashboard_columns: 'Kolumner',
+  dashboard_columns_fewer: 'Färre kolumner',
+  dashboard_columns_more: 'Fler kolumner',
   dashboard_column: 'Kolumn {n}',
   dashboard_applies_container: 'Dessa inställningar gäller varje containerkort på varje containersida.',
   dashboard_applies_stack: 'Dessa inställningar gäller varje stackkort på varje stacksida.',
