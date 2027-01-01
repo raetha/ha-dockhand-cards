@@ -21,7 +21,7 @@ As in HA's Tile, Area and Heading editors: root holds only what the card is *of*
 
 ## 3. Name: HA's own selector
 
-`name` uses `selector: { entity_name: {} }`, the same as Tile, Area and Heading's Name (in their Content sections): Composed (area, device, entity, floor) or Custom text, rendered by HA's own form. `common/card-name.ts`: `cardNameFieldSchema(entityId, defaultName)` builds the field, `resolveCardName(hass, entityId, name, fallback)` resolves it with `hass.formatEntityName()`.
+`name` uses `selector: { entity_name: {} }`, the same as Tile, Area and Heading's Name (in their Content sections): Composed (area, device, entity, floor) or Custom text, rendered by HA's own form. `common/card-name.ts`: `cardNameFieldSchema(entityId)` builds the field, `showCardName()` and `dropDefaultName()` show the card's default name in it without saving it, `resolveCardName(hass, entityId, name, fallback)` resolves it with `hass.formatEntityName()`.
 
 - **`entityId`:** a real entity to compose from (the picker can't compose from a bare device id). `getRepresentativeEntityId()` (`device-utils.ts`) picks one on the device, since area, device and floor are the same for all of them; multi-environment cards use the first included environment's.
 - **Fallback:** what the card shows unnamed, unchanged from before the field existed: the Environment card the device's name (`[{ type: 'device' }]` as the picker's preview), the Stack and Container cards "{environment} – {name}" (`defaultCardName()`, the device's name without the "Stacks" or "Containers" the icon already shows, as the preview text; a name given to the device in Home Assistant wins), multi-environment cards a plain string (`'Schedules'`). `resolveCardName` only touches the entity when `name` is set.
@@ -33,7 +33,7 @@ As in HA's Tile, Area and Heading editors: root holds only what the card is *of*
 A card that spans environments uses `renderEnvironmentOrderSection()` (`common/environment-scope-editor.ts`) at root, inside an `<ha-expansion-panel>` with `mdi:web` (Dockhand's own icon) and `label_environments`, through the panel's `leading-icon` and `header` slots.
 
 - In card editors it's open with `no-collapse`: always shown and always usable. The dashboard settings pass `collapsible`, since there it sits among other folded panels.
-- Drag to reorder, the eye to include or leave out, solo, Show all and Clear. The drag handle is greyed (`.disabled`, not hidden) on a card with a `group_by` not set to `environment`, since order does nothing until then; Updates always groups by environment, so its handle is never greyed.
+- Drag to reorder, the eye to include or leave out, solo, Show all and Clear. The drag handle is greyed (`.disabled`, not hidden) on a card with a `group_by` not set to `environment`, since order does nothing until then; Updates and Vulnerability keep theirs, since both show or name environments in that order.
 - `<ha-form>` has nothing for a drag list with per-row actions (`type: 'constant'` renders a label and value, with no icon slot), so this list is the one recurring hand-built piece.
 
 ## 5. Several optional per-row details: one `multi_select`

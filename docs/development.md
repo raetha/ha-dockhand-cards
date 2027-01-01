@@ -60,17 +60,26 @@ The other way to try a change on a real install is the test build a push to `dev
 
 See `scripts/screenshot-harness/README.md`. It renders the real built bundle against fictional mock data in a headless browser, with no Home Assistant involved. It's also where to regenerate `icon-paths.json` after adding a new `mdi:` icon anywhere in the cards, or the icon renders blank in screenshots.
 
+### Visual checks
+
+`.github/workflows/visual.yml` runs the harness's browser checks on GitHub Actions, for a session or a contributor with no browser of their own. It isn't part of CI: it takes several minutes, it isn't in `CI passed`, and it never runs by itself.
+
+- **When:** before a release, and after a change to the cards' markup, styles or layout.
+- **How:** name the branch `try/visual-<topic>`; every push to it runs the checks, beside the usual CI of its pull request. For work already on `dev`, push a `try/visual-checks` branch that holds `dev`. Once the workflow is on `main`, **Actions → Visual checks → Run workflow** runs it on any branch.
+- **What it does:** builds the branch, takes every screenshot and editor from it and from the latest release, in both themes, and compares them with each other and with `docs/images/`; then runs `extremes.py`, `a11y.py` and `bench.py`. It's red when the extremes or accessibility checks find something. Changed screenshots don't turn it red, since a change can be meant: look at them.
+- **Reading it:** everything is in the job log. `python3 scripts/screenshot-harness/read-log.py log.txt FOLDER` saves the pictures printed there: each changed screenshot side by side with the release's, the pages at their extremes, and every `docs/images/` picture that no longer matches, ready to copy over the old one. The images in `docs/images/` come from this workflow, since another computer draws text slightly differently and every picture would then count as changed.
+
 ## Dependencies
 
-Dependabot proposes updates weekly into `dev` (`.github/dependabot.yml`), for npm and for the GitHub Actions, which are pinned to full commit SHAs with the version in a comment.
+Dependabot proposes updates weekly into `dev` (`.github/dependabot.yml`), for npm, the screenshot harness (npm and pip) and the GitHub Actions, which are pinned to full commit SHAs with the version in a comment.
 
 **Don't bump `typescript` past 6.x yet.** `typescript-eslint` can't run against TypeScript 7 (a hard crash, not a warning; typescript-eslint#10940). `package.json`'s `^6.0.3` can't reach 7.x and Dependabot ignores `typescript >=7.0.0`; remove that ignore once typescript-eslint supports TS 7.
 
 **`overrides` in `package.json`** force a newer version of a dependency's dependency when the package that pulls it in hasn't moved yet. Remove each once that package catches up:
 
-- `minimatch` `^11.0.1`: eslint, `@eslint/config-array` and typescript-eslint still ask for minimatch 10, which has a denial-of-service advisory fixed only in 11. Linting gives identical results with 11. Remove once eslint and typescript-eslint depend on minimatch 11 (`npm ls minimatch` shows no "overridden").
+- `html-minifier-next` → `npm:html-minifier@^5.8.3`: `@lit-labs/rollup-plugin-minify-html-literals` (0.2.0, its newest) asks for `html-minifier-next` 2.x. That package is deprecated and gets no more fixes (its npm notice says it continues as `html-minifier`), and its last version, 9.1.4, is open to the advisories GHSA-w94h-pxwq-2r67, -64vc-xmc6-68xc, -8hjf-fpv2-qp3w, -rhj3-8v7v-9x9v, -8qm5-hj8f-2jcg, -xwg2-h89f-j6f4, -xj2w-hgmw-33h3 and -fqqw-8w82-9whr, all fixed by `html-minifier` 5.6.4. `html-minifier` is the original package, now kept up by `html-minifier-next`'s maintainer (the original repository's README points there). The override installs it under the old name, so the plugin imports it unchanged. When one template in a file can't be minified, the plugin leaves the whole file as written and warns: `html-minifier-next` 9.x did that for five files the cards use (the Stacks and Containers cards, `tag-pills.ts`, `aligned-list.ts`, `icon.ts`), which `html-minifier` 5.x minifies, so the card bundle is about 1 KB smaller; only whitespace differs, all of it where CSS ignores it (inside flex and grid containers, or around a block). The strategy editor is still left as written: it has a template whose tag name is an expression, which the minifier can't parse. Remove the override once the plugin depends on a fixed minifier.
 
-`html-minifier-next` is forced to 9.1.2 or later (`overrides` in `package.json`) for GHSA-9wmg-23wv-h297, a slow regular expression on large input: `@lit-labs/rollup-plugin-minify-html-literals` (0.2.0, its newest) still asks for 2.x. 9.x minifies the templates slightly differently (it drops the quotes around attribute bindings, `class=${x}`, which Lit accepts); every card renders pixel-for-pixel the same in the screenshot harness in both themes, `a11y.py` passes, and every editor mounts without errors. Remove the override once the plugin asks for a fixed version.
+minimatch needs no override: eslint, `@eslint/config-array` and typescript-eslint all ask for minimatch 11 now, and the lockfile holds 11.0.31, past GHSA-p9q2-3w37-w9wr and GHSA-69rp-mmxg-f33g.
 
 Advisories in build tooling don't fail `npm run verify` (it audits only what ships in the bundles); CI's report-only `npm audit` step shows them as a warning, and Dependabot's security updates open pull requests for the ones with a fix.
 
@@ -90,7 +99,7 @@ Home Assistant's translation system only covers backend strings (an integration'
 
 ## Accessibility and colors
 
-`scripts/screenshot-harness/a11y.py` runs axe-core's WCAG 2.1 A/AA rules over every card and editor in both themes, and finds content cut off by rounded corners (`clipped-by-corner`). Run it after any change to a card's markup, colors or styles; it exits non-zero on any finding.
+`scripts/screenshot-harness/a11y.py` runs axe-core's WCAG 2.1 A/AA rules over every card and editor in both themes, and finds content cut off by rounded corners (`clipped-by-corner`). Run it after any change to a card's markup, colors or styles; it exits non-zero on any finding. `extremes.py` beside it covers narrow cards, large text and the keyboard.
 
 - **A clickable element that clips its content keeps it clear of its corners.** `.clickable`'s rounded corners clip whatever an element with `overflow: hidden` holds, so a truncated name lost the tail of a "p" at its start. `.clickable.truncate` gets room inside, taken back outside (`padding: 2px 4px; margin: -2px -4px`), so the text stays put and the hover background reaches past it; a new clipping element that's clickable needs the same.
 
@@ -124,15 +133,13 @@ Semantic versioning. The canonical policy is ha-dockhand's [`docs/semver.md`](ht
 - **Minor:** a new card, a new optional config key or editor field, new locale coverage. Also when picking up an ha-dockhand `translation_key` rename (which shows up here as entities silently no longer resolving, not a compile error): call out the ha-dockhand version needed in the changelog.
 - **Patch:** bug fixes, cosmetic fixes with no behavior change, translation fill-ins, docs.
 
-Small breaking changes wait for the planned 2.0.0 rather than forcing a major release on their own.
-
 ## Branches and releases
 
 | Branch | What goes there | What a push does |
 | --- | --- | --- |
 | `main` | Releases only: one squash-merged pull request per release. Never pushed to directly. | Releases the version if it has no tag yet; deletes test builds; resets `dev` (sync-dev). |
 | `dev` | Adopted work, and Dependabot's updates. `[Unreleased]` is kept current here. | Publishes a test build. |
-| `try/<topic>` | Experiments that may be dropped. Branched from `dev`. Keep the word `tags` out of the name: HACS validation fails a branch named `try/stack-tags` on its `hacs.json` and README images while the same commit passes under another name (2026-11-20). | Nothing by itself: open a (draft) pull request into `dev` to run CI. |
+| `try/<topic>` | Experiments that may be dropped. Branched from `dev`. Keep the word `tags` out of the name: HACS validation fails a branch named `try/stack-tags` on its `hacs.json` and README images while the same commit passes under another name (2026-11-20). | Nothing by itself: open a pull request into `dev` to run CI. A `try/visual-<topic>` branch also runs the visual checks. |
 
 Adopted `try/` work is squash-merged into `dev`; ideas dropped for good get a line in [backlog.md](backlog.md).
 
@@ -140,7 +147,7 @@ Day to day:
 
 1. Claude runs `dev`: small, safe changes are committed to it directly; anything else goes on a `try/<topic>` branch with a pull request into `dev`, which Claude squash-merges once CI is green. Either way the `[Unreleased]` line comes with the change and `npm run verify` passes.
 2. The owner installs the test build from the Marketplace to try it on a real dashboard.
-3. `dev` stays releasable: a change that needs the owner's decision first waits on its `try/` branch (a draft pull request) until they've seen it.
+3. `dev` stays releasable: a change that needs the owner's decision first waits on its `try/` branch, its pull request open and saying so, until they've seen it. Never a draft: a session can't mark one ready, and GitHub won't merge it.
 
 Releasing (the owner decides when):
 
@@ -159,6 +166,8 @@ Nothing else is needed: no tags pushed by hand, no version scripts. The release 
 - HACS validation (`hacs/action`, category plugin).
 
 - `CI passed`: a gate job that passes only when every check above did. It's the one status check the `main` ruleset requires, so jobs can change without touching the ruleset.
+
+The visual checks are a workflow of their own, run on request ("Visual checks" above).
 
 Then, on a push to `main`, the release and sync-dev jobs; on a push to `dev`, the test build. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git, so the workflow token isn't left on disk for dependencies' scripts or tests to read.
 

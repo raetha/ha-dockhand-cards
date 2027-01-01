@@ -180,11 +180,12 @@ export const chipStyles = css`
     display: inline-flex;
     align-items: center;
     gap: var(--ha-space-1, 4px);
+    box-sizing: border-box;
     max-width: 100%;
     padding: 2px 8px;
     border-radius: var(--ha-border-radius-pill, 9999px);
     font-size: var(--ha-font-size-s, 12px);
-    line-height: 16px;
+    line-height: max(16px, 1.3em);
     color: var(--primary-text-color);
     background: rgb(from var(--chip-color) r g b / 0.12);
     /* A long press shows the row, not a text selection or the phone's own

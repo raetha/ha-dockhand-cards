@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Arrastra para reordenar; los entornos que quites siguen en la lista, atenuados. Con solo uno, el panel se abre en la página de ese entorno en lugar de una vista general, ideal para un panel por entorno.',
   dashboard_overview_layout_hint: 'Arrastra las tarjetas entre columnas, o a «Ocultar» para quitarlas, y abre los ajustes de una tarjeta con su lápiz. Tres o más entornos ocupan dos columnas, así que la página tiene entonces una columna más de las indicadas aquí.',
   dashboard_columns: 'Columnas',
+  dashboard_columns_fewer: 'Menos columnas',
+  dashboard_columns_more: 'Más columnas',
   dashboard_column: 'Columna {n}',
   dashboard_applies_container: 'Estos ajustes son para cada tarjeta de contenedor en cada página de contenedores.',
   dashboard_applies_stack: 'Estos ajustes son para cada tarjeta de stack en cada página de stacks.',

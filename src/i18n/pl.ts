@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Przeciągnij, aby zmienić kolejność; pominięte środowiska zostają na liście, przygaszone. Przy jednym pulpit otwiera się na stronie tego środowiska zamiast przeglądu, co pasuje do osobnego pulpitu dla każdego środowiska.',
   dashboard_overview_layout_hint: 'Przeciągaj karty między kolumnami lub do „Ukryj”, aby je pominąć, a ustawienia karty otwieraj jej ołówkiem. Trzy lub więcej środowisk zajmuje dwie kolumny, więc strona ma wtedy o jedną kolumnę więcej, niż ustawiono tutaj.',
   dashboard_columns: 'Kolumny',
+  dashboard_columns_fewer: 'Mniej kolumn',
+  dashboard_columns_more: 'Więcej kolumn',
   dashboard_column: 'Kolumna {n}',
   dashboard_applies_container: 'Te ustawienia dotyczą każdej karty kontenera na każdej stronie kontenerów.',
   dashboard_applies_stack: 'Te ustawienia dotyczą każdej karty stosu na każdej stronie stosów.',

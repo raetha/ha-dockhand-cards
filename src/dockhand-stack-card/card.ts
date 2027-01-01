@@ -19,6 +19,7 @@ import { joinWithDividers, mergeSections } from '../common/section-join';
 import { renderHeaderControls, resolveDeviceControls } from '../common/device-controls';
 import { DEFAULT_STACK_SECTIONS, type DockhandStackCardConfig } from './types';
 import { renderTagRow, stackTags } from '../common/tag-pills';
+import { PairGridController } from '../common/pair-grid';
 import { cardStyles } from './styles';
 
 const STATUS_ICON: Record<string, string> = {
@@ -46,6 +47,11 @@ interface ContainerPillInfo {
 }
 
 export class DockhandStackCard extends LitElement implements LovelaceCard {
+  constructor() {
+    super();
+    new PairGridController(this);
+  }
+
   static styles = cardStyles;
 
   @state() private _config?: DockhandStackCardConfig;
@@ -222,9 +228,9 @@ export class DockhandStackCard extends LitElement implements LovelaceCard {
                         role="button"
                         @click=${() => this._moreInfo(info.entityId)}
                         @keydown=${onKeydownActivate(() => this._moreInfo(info.entityId))}
-                        >${updateIcon}${stateIcon}${name}</span
+                        >${updateIcon}${stateIcon}<span class="truncate" title=${name}>${name}</span></span
                       >`
-                    : html`<span class="label-pill">${name}</span>`;
+                    : html`<span class="label-pill"><span class="truncate" title=${name}>${name}</span></span>`;
                 })}
               </div>
             </div>

@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { editorUrl } from './editor-loader';
+import { describe, it, expect, vi } from 'vitest';
+import { editorUrl, loadEditor } from './editor-loader';
 
 describe('editorUrl', () => {
   it("keeps HACS's version cache-buster, so an upgrade doesn't reuse a cached old editor", () => {
@@ -10,5 +10,16 @@ describe('editorUrl', () => {
 
   it('works without a query string (a manual install)', () => {
     expect(editorUrl('http://ha.local:8123/local/ha-dockhand-cards.js')).toBe('http://ha.local:8123/local/ha-dockhand-cards-editor.js');
+  });
+});
+
+describe('loadEditor', () => {
+  it('tries again after a failed load, and loads only once after that', async () => {
+    const importer = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({});
+    await expect(loadEditor(importer)).rejects.toThrow('offline');
+    await Promise.all([loadEditor(importer), loadEditor(importer)]);
+    await loadEditor(importer);
+    expect(importer).toHaveBeenCalledTimes(2);
+    expect(importer.mock.calls[1][0]).not.toBe(importer.mock.calls[0][0]);
   });
 });

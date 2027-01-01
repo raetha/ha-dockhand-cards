@@ -53,4 +53,3 @@ for (const [card, cls] of Object.entries(EDITORS)) {
   if (!customElements.get(`dockhand-${card}-card-editor`)) customElements.define(`dockhand-${card}-card-editor`, cls);
 }
 
-

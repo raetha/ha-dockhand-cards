@@ -10,6 +10,28 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+## [2.3.2] - 2026-12-31
+
+A round of fixes: Overview card settings that stick, a CPU and memory history that keeps going, and narrow cards that no longer cut things off. Nothing to do before upgrading.
+
+### Fixed
+
+- **Overview card editor:** clearing a setting in a section's defaults now clears it. An environment's own settings open with the values that apply to it (the section's defaults included) and save only what you change from them, so an environment can go back to showing everything where the section's default hides something.
+- **Updates card editor:** turning **Hide when no updates** on or off keeps the conditions you added on the card's Visibility tab.
+- **Card editors:** an editor that couldn't load (a dropped connection) is tried again the next time you open it, without reloading the page.
+- **Environment card's CPU & Memory history:** it keeps updating after you leave a dashboard and come back, a memory-only history is no longer drawn as CPU (when CPU isn't recorded), readings are placed by time as in Dockhand, and the line marking the reading under the pointer shows.
+- A container or stack whose name contains something like `_env_2` or `_stack_1_` no longer shows up as an environment, or under the wrong one.
+- **Schedules card:** the Dockhand link works when the card shows only global schedules.
+- **Narrow cards and large text:** network and disk figures on the Stack card go one per line when they don't fit side by side; container counts and schedule results wrap; long container names on the Stack card, environment labels and chips stay inside the card; the Updates card's **Update all** button shrinks to its icon rather than crowd out the card's name.
+- A size below one byte shows as `0 B` or `1 B` instead of a broken unit.
+- The dashboard settings' two column buttons are named **Fewer columns** and **More columns** for screen readers and tooltips, in every language.
+
+### Internal
+
+- Build tooling past its security advisories: the HTML minifier used at build time moves from the deprecated, unpatched `html-minifier-next` to its continuation `html-minifier` 5.8.3, and minimatch (used by the linter) to 11.0.31. Neither ships in the cards. The new minifier also compacts templates in five source files the old one skipped, with only whitespace in the markup changing, none of it where the cards' layout shows it.
+- The screenshot harness gains a check of the cards at their extremes (narrow, large text, long names, keyboard) and a screenshot comparison, and a **Visual checks** workflow runs all of its checks on GitHub Actions, only when asked. The pictures in the docs now come from it.
+- Development dependencies updated (typescript-eslint 8.79.0 and the packages below it); the built cards are byte-for-byte unchanged by those.
+
 ## [2.3.1] - 2026-12-23
 
 Links for a Dockhand that runs as a Home Assistant app. Nothing to do before upgrading; it needs ha-dockhand 2.3.1 for those links.
@@ -792,7 +814,8 @@ so a user's own icon customization is reflected automatically.
   from `hass.language`. Custom mode's section-checkbox labels specifically are English-only for
   now — see `docs/BACKLOG.md`.
 
-[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.1...HEAD
+[Unreleased]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.2...HEAD
+[2.3.2]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.1...2.3.2
 [2.3.1]: https://github.com/raetha/ha-dockhand-cards/compare/2.3.0...2.3.1
 [2.3.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.2.0...2.3.0
 [2.2.0]: https://github.com/raetha/ha-dockhand-cards/compare/2.1.0...2.2.0

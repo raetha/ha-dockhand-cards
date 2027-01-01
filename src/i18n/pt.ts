@@ -321,6 +321,8 @@ const editor: Record<EditorTranslationKey, string> = {
   dashboard_environments_hint: 'Arraste para reordenar; os ambientes que deixar de fora continuam na lista, esbatidos. Com apenas um, o painel abre na página desse ambiente em vez de uma visão geral, ideal para um painel por ambiente.',
   dashboard_overview_layout_hint: 'Arraste os cartões entre colunas, ou para Ocultar para os deixar de fora, e abra as definições de um cartão com o seu lápis. Três ou mais ambientes ocupam duas colunas, então a página fica com uma coluna a mais do que o definido aqui.',
   dashboard_columns: 'Colunas',
+  dashboard_columns_fewer: 'Menos colunas',
+  dashboard_columns_more: 'Mais colunas',
   dashboard_column: 'Coluna {n}',
   dashboard_applies_container: 'Estas definições são para cada cartão de contêiner em cada página de contêineres.',
   dashboard_applies_stack: 'Estas definições são para cada cartão de stack em cada página de stacks.',

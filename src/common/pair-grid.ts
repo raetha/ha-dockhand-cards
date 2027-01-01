@@ -2,10 +2,10 @@ import type { ReactiveController, ReactiveControllerHost } from 'lit';
 import { DomChanges } from './dom-changes';
 
 /**
- * Keeps a card's `.grid-2` pairs (Container's network/block I/O, the
- * Environment card's resource counts) from overlapping on a narrow card: when
- * the widest item wouldn't fit in half the width, the grid gets `.stacked`
- * and shows one item per line. Measured from the items' content, not a fixed
+ * Keeps a card's `.grid-2` pairs (the Container and Stack cards' network
+ * and disk I/O, the Environment card's resource counts) from overlapping on
+ * a narrow card: when the widest item wouldn't fit in half the width, the
+ * grid gets `.stacked` and shows one item per line. Measured from the items' content, not a fixed
  * width, so it holds for any values, language or font size, and it switches
  * every pair together so the columns stay aligned. Re-checked when the card
  * resizes and after every render (values change width as they update).

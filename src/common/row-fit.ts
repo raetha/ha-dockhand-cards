@@ -13,6 +13,8 @@ import { DomChanges } from './dom-changes';
  * version would be cut (`.compact-version`). If the columns still don't fit beside the name's minimum (an
  * aligned list's first track), the list scrolls sideways with its controls
  * held in view (`.overflowing` on `.list.aligned`).
+ * In the header, a button's text gives way to its icon the same way when the
+ * card's name would show less than NAME_MIN_EM (`.compact-action`).
  * Decided per row from the full layout each time (the
  * classes come off, everything is measured, then they go back on where
  * needed), so a row never flips between the two and nothing paints in
@@ -42,6 +44,7 @@ export class RowFitController implements ReactiveController {
   }
 
   check(): void {
+    this.checkHeader();
     const lists = Array.from(this.host.shadowRoot?.querySelectorAll<HTMLElement>('.list.aligned') ?? []);
     for (const list of lists) list.classList.remove('overflowing');
     this.host.style.removeProperty(NAME_MIN_PROPERTY);
@@ -76,6 +79,13 @@ export class RowFitController implements ReactiveController {
       for (const list of wide) list.classList.add('overflowing');
     }
     this.dom.forget();
+  }
+
+  private checkHeader(): void {
+    const header = this.host.shadowRoot?.querySelector('.card-header');
+    if (!header?.querySelector('.button-text')) return;
+    header.classList.remove('compact-action');
+    header.classList.toggle('compact-action', nameTooShort(header.querySelector('.header-left .truncate')));
   }
 }
 
