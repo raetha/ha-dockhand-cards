@@ -10,6 +10,10 @@ and [Unreleased] is the notes of the current test build.
 
 ## [Unreleased]
 
+### Internal
+
+- A test checks the GitHub Actions workflows (permissions, pinned actions, no expressions in scripts, credentials, the `CI passed` gate), as ha-dockhand's does, and every job now sets its own permissions. It reads them with `yaml`, a new development dependency; nothing extra ships in the cards.
+
 ## [2.3.2] - 2026-12-31
 
 A round of fixes: Overview card settings that stick, a CPU and memory history that keeps going, and narrow cards that no longer cut things off. Nothing to do before upgrading.
