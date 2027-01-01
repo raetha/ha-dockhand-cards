@@ -10,6 +10,7 @@ The canonical guide for working on this repo. How the cards work and why is in [
 | `src/dockhand-*-card/` | One folder per card: `card.ts`, `editor.ts`, `types.ts`, styles, tests |
 | `src/common/` | Shared code: entity and device resolution, formatting, translations, styles |
 | `scripts/release.mjs` | Changelog check, release notes and test-build versions, used by CI |
+| `scripts/workflows.test.mjs` | Checks the GitHub Actions workflows, as part of `npm test` |
 | `scripts/screenshot-harness/` | Renders the built cards against mock data: the screenshots in the README and user docs, and the accessibility check |
 | `docs/cards/`, `docs/dashboard.md` | User docs: each card's options and details, choosing environments and filtering (`lists.md`), and the Dockhand dashboard. The README keeps one screenshot and a sentence per card and links here with relative links, which GitHub and the Marketplace both resolve against the version shown |
 | `docs/` | This guide, architecture, quality checklist, editor design, styling reference, backlog, audits |
@@ -169,7 +170,7 @@ Nothing else is needed: no tags pushed by hand, no version scripts. The release 
 
 The visual checks are a workflow of their own, run on request ("Visual checks" above).
 
-Then, on a push to `main`, the release and sync-dev jobs; on a push to `dev`, the test build. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git, so the workflow token isn't left on disk for dependencies' scripts or tests to read.
+Then, on a push to `main`, the release and sync-dev jobs; on a push to `dev`, the test build. Every checkout uses `persist-credentials: false` except sync-dev's, the one job that pushes with git, so the workflow token isn't left on disk for dependencies' scripts or tests to read. `scripts/workflows.test.mjs` checks the workflows themselves, as ha-dockhand's `tests/test_workflows.py` does there: permissions on every job, actions pinned to commit SHAs, no `${{ }}` inside `run:` scripts, no checkout keeping credentials in a job that never pushes, and `CI passed` waiting for every check job.
 
 ### Test builds
 
