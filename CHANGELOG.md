@@ -13,6 +13,7 @@ and [Unreleased] is the notes of the current test build.
 ### Internal
 
 - A test checks the GitHub Actions workflows (permissions, pinned actions, no expressions in scripts, credentials, the `CI passed` gate), as ha-dockhand's does, and every job now sets its own permissions. It reads them with `yaml`, a new development dependency; nothing extra ships in the cards.
+- After a release, `dev` is reset only if nobody pushed to it in the meantime.
 
 ## [2.3.2] - 2026-12-31
 
